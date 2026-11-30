@@ -52,8 +52,11 @@ featured cards) and `lead` (the /copy lead cover, 300×200) — always centred, 
 her or the call site. The prop takes a name, never dimensions. **Adding a `CROPS` entry is a
 Rule 2 decision** needing a written argument; extending an entry's srcset ladder for a larger use
 of the same framing is not. `grep -rn "crop=" web/src/components/` should stay a short list: the
-ledger, the /copy lead and `home/FeaturedPhotos`. The carousel had a centred 16:9 `hero` crop;
-it zoomed portraits far too much and was removed (2026-11) — the carousel fits each photo whole.
+ledger, the /copy lead, `home/FeaturedPhotos` and `home/HeroCarousel` (`smallCrop="square"`).
+The carousel had a centred 16:9 `hero` crop; it zoomed portraits far too much and was removed
+(2026-11). From `md` up the carousel fits each photo whole; **below `md` it shows a centred square
+crop** (2026-11, her call — a constant box on phones; argued in `HeroCarousel.tsx`), via
+`SanityPhoto`'s `smallCrop`, a `<picture>` so a phone fetches only the cropped file.
 
 - **A bound is not a crop.** `max-*` shrinks a photograph and keeps its ratio — a layout
   decision. A fixed `w`/`h` pair or `object-cover` selects part of it — framing, Rule 2.
@@ -273,11 +276,10 @@ required only for the grid (a `rule.custom` reading `context.document` — a hid
 validates).
 - **Carousel** (`home/HeroCarousel.tsx`, client): `homePage.carouselPhotos` (`carouselPhoto[]`:
   a photo ref plus an optional gallery ref — `featuredPhoto` without `showPeek`; her order; shown
-  and required in the Studio only for the carousel), each **uncropped**: fitted
-  whole and centred inside a fixed frame — 20:9 from `md`; below it, the tallest slide's ratio
-  capped at 4:5, so a portrait fills a phone's width (a bound — paper beside a photo narrower than
-  the frame, above and below one wider; a carousel-wide value from her photos, never per slide;
-  `sizes` is per photo, by its share of each frame's width); a 700ms opacity crossfade every 4s, no pause on hover (paused only while keyboard focus is inside), no
+  and required in the Studio only for the carousel), **below `md` a centred square crop** filling
+  a square frame; from `md` up **uncropped**: fitted
+  whole and centred inside a fixed 20:9 frame (a bound — paper beside a photo narrower than the
+  frame, above and below one wider; `sizes` is per photo, by its share of the frame's width); a 700ms opacity crossfade every 4s, no pause on hover (paused only while keyboard focus is inside), no
   autoplay under reduced motion. Slides mount when active or next, so two hero files load up
   front. `homePage.showCarouselMenu` toggles the numbered markers beneath (always shown under reduced motion, where they are the only way past slide one). `HOME_QUERY`
   dereferences `carouselPhotos` only when `heroLayout == "carousel"`; a list with no photos falls back

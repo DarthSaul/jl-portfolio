@@ -222,13 +222,17 @@ export function SiteHeader({ nav, title, titleSize, byline }: {
             as tall as its links (capped at 85% of the screen, scrolling past that — an open
             IMAGES list can be long), a 1px ink rule on top — the radius scale is none, so no
             rounded corners. Bottom padding adds the home-indicator inset on notched phones.
-            From `md` up `md:static` returns it to the masthead as a row, its text on the
+            From `md` up `md:translate-none` — not `translate-y-0`: any `translate` value, zero
+            included, makes the panel a stacking context, which traps the IMAGES dropdown's `z-50`
+            inside it and lets <main> paint over the open dropdown (a click on a gallery then
+            lands on the page and closes it). From `md` up `md:static` returns it to the masthead
+            as a row, its text on the
             byline's baseline, its last item at the right edge through the masthead's
             `justify-between`.
           */}
           <div
             id="site-nav-panel"
-            className={`fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col overflow-y-auto overscroll-contain border-t border-hairline bg-canvas px-5 pt-7 pb-[calc(2rem+env(safe-area-inset-bottom))] transition-[translate,visibility] duration-300 ease-out motion-reduce:transition-none md:visible md:static md:z-auto md:max-h-none md:translate-y-0 md:flex-row md:items-baseline-last md:gap-8 md:overflow-visible md:border-0 md:p-0 md:transition-none ${
+            className={`fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col overflow-y-auto overscroll-contain border-t border-hairline bg-canvas px-5 pt-7 pb-[calc(2rem+env(safe-area-inset-bottom))] transition-[translate,visibility] duration-300 ease-out motion-reduce:transition-none md:visible md:static md:z-auto md:max-h-none md:translate-none md:flex-row md:items-baseline-last md:gap-8 md:overflow-visible md:border-0 md:p-0 md:transition-none ${
               isOpen ? 'visible translate-y-0' : 'invisible translate-y-full'
             }`}
           >

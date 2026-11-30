@@ -221,7 +221,7 @@ export function HeroCarousel({ slides, showMenu }: { slides: Slide[], showMenu: 
           Columns are set from the count so any number of photos shares the width evenly.
         */
         <ul
-          className="mt-4 grid gap-3 md:gap-5"
+          className="mt-3.5 grid gap-3 md:gap-5"
           style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
         >
           {photos.map(({ _key }, index) => {

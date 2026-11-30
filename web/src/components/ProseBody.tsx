@@ -81,7 +81,7 @@ export function ProseBody({ value, className }: { value: Body, className?: strin
 
   const components = {
     block: {
-      h2: ({ children }) => <h3 className="type-display-sm mt-12">{children}</h3>,
+      h2: ({ children }) => <h3 className="type-display-sm mt-10.25">{children}</h3>,
 
       /*
         A hairline in the margin, which is the only elevation cue DESIGN.md gives — "surface
@@ -121,7 +121,7 @@ export function ProseBody({ value, className }: { value: Body, className?: strin
       bottom of the article.
     */
     <div
-      className={['space-y-6 after:block after:clear-both after:content-[\'\']', className]
+      className={['space-y-5 after:block after:clear-both after:content-[\'\']', className]
         .filter(Boolean)
         .join(' ')}
     >

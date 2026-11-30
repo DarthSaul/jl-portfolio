@@ -270,14 +270,14 @@ export function AllShotsView({
   const showcasePending = Boolean(photoId) && !inList && pendingId === photoId
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8.5">
       {/*
         The heading and the filter row stay above the showcase, so the outline and the way back to a
         filtered view are the same whether one photograph is open or all of them are.
         `tabIndex={-1}` on the heading is where focus lands when the showcase closes and the tile
         that opened it cannot be found — a deep link, most often.
       */}
-      <header className="space-y-6">
+      <header className="space-y-5">
         <h2 tabIndex={-1} className="type-display-md text-ink outline-none">
           All Shots
         </h2>
@@ -322,7 +322,7 @@ export function AllShotsView({
                     />
                   )
                 : (
-                    <div className="max-w-read space-y-4">
+                    <div className="max-w-read space-y-3.5">
                       <p className="type-body-lg text-muted">No photos here.</p>
 
                       {/*

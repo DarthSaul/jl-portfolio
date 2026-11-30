@@ -35,7 +35,7 @@ const components = {
 
 export function ProseText({ value, className }: { value: ProseTextValue, className?: string }) {
   return (
-    <div className={['space-y-6', className].filter(Boolean).join(' ')}>
+    <div className={['space-y-5', className].filter(Boolean).join(' ')}>
       <PortableText value={value} components={components} />
     </div>
   )

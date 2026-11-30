@@ -52,7 +52,7 @@ export default async function BioPage() {
       `space-y` rather than a margin on the body, so the gap disappears along with the intro when
       both of its fields are empty — both are optional in the schema.
     */
-    <div className="space-y-5">
+    <div className="space-y-4.25">
       <Intro
         heading={about.introHeading}
         intro={about.intro}

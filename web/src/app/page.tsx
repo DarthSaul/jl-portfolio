@@ -104,7 +104,7 @@ export default async function HomePage() {
       The layout's `<main>` owns the gutter; `bleed` is how a band reaches past it. Bands are the
       mockup's 96px apart from `lg` up, opened less on a phone.
     */
-    <div className="space-y-16 lg:space-y-section">
+    <div className="space-y-13.5 lg:space-y-section">
       {HERO[home.heroLayout](home)}
       <FeaturedWriting items={home.featuredWriting} />
       <InstagramFeed />

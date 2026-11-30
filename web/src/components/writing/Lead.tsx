@@ -82,7 +82,7 @@ export function Lead({
     */
     <WritingLink
       item={item}
-      className={`group grid items-start gap-6 border-b-2 border-ink pb-8 md:gap-x-8 md:gap-y-5 ${
+      className={`group grid items-start gap-x-6 gap-y-5 border-b-2 border-ink pb-6.75 md:gap-x-8 md:gap-y-4.25 ${
         item.coverPhoto ? 'md:grid-cols-[1fr_300px]' : ''
       }`}
     >
@@ -93,7 +93,7 @@ export function Lead({
           An `<h3>`: the header's wordmark is the page's `<h1>` and /copy's own heading is the
           `<h2>`, so a piece's title is a level below both.
         */}
-        <h3 className="type-display-md mt-3 text-ink">{item.title}</h3>
+        <h3 className="type-display-md mt-2.5 text-ink">{item.title}</h3>
 
         {/*
           Muted, like the ledger's summaries below. It is a size larger than theirs, which is what
@@ -101,7 +101,7 @@ export function Lead({
           thing you land on in both places.
         */}
         {item.summary && (
-          <p className="type-body-lg mt-3 text-muted">{item.summary}</p>
+          <p className="type-body-lg mt-2.5 text-muted">{item.summary}</p>
         )}
       </div>
 

@@ -143,7 +143,7 @@ export function SiteNavList({
                 </button>
 
                 {/*
-                  The dropdown from `md` up: just below the masthead's rule (`mt-7` clears it
+                  The dropdown from `md` up: just below the masthead's rule (`mt-6.25` clears it
                   from the button's baseline — retune if the masthead's bottom padding moves),
                   its left edge aligned with the label, a hairline box on the canvas. The only
                   elevation cue is the rule, so no shadow.
@@ -151,7 +151,7 @@ export function SiteNavList({
                 <ul
                   id="site-subnav"
                   hidden={!subNavOpen}
-                  className="mt-3 flex flex-col gap-3 pl-3 md:absolute md:top-full md:left-0 md:z-50 md:mt-7 md:w-max md:min-w-48 md:border md:border-hairline md:bg-canvas md:px-5 md:py-4"
+                  className="mt-3 flex flex-col gap-3 pl-3 md:absolute md:top-full md:left-0 md:z-50 md:mt-6.25 md:w-max md:min-w-48 md:border md:border-hairline md:bg-canvas md:px-5 md:py-4"
                 >
                   {subNav.map(sub => (
                     <li key={sub.key}>

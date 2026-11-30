@@ -23,8 +23,8 @@ export function SiteFooter() {
           so the copyright still comes first to a screen reader and the tab order matches the
           two-column layout. From `sm` the icons sit on the right.
         */}
-        <div className="type-body-sm flex flex-col-reverse gap-5 border-t border-hairline pt-7 pb-11 text-muted sm:flex-row sm:flex-wrap sm:justify-between">
-          <div className="flex flex-col gap-1">
+        <div className="type-body-sm flex flex-col-reverse gap-x-5 gap-y-4.25 border-t border-hairline pt-6 pb-9.25 text-muted sm:flex-row sm:flex-wrap sm:justify-between">
+          <div className="flex flex-col gap-0.75">
             <p>{SITE.copyright}</p>
             <p>{SITE.credit}</p>
           </div>

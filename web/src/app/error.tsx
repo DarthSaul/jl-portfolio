@@ -44,7 +44,7 @@ export default function ErrorPage({
   }, [error])
 
   return (
-    <div className="max-w-read space-y-6">
+    <div className="max-w-read space-y-5">
       <h2 className="type-display-lg text-ink">Something went wrong.</h2>
 
       <p className="type-body-lg text-muted">

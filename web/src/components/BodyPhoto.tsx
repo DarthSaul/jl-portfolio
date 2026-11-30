@@ -50,7 +50,7 @@ export type PostPhoto = Extract<
  * follows a wrapped one closely enough is drawn straight through it.
  */
 const LAYOUTS = {
-  wrap: 'w-full md:mb-4 md:w-[350px] md:clear-both',
+  wrap: 'w-full md:mb-3.5 md:w-[350px] md:clear-both',
   // Centred sizes are bounds at every width (a phone shows the small one at 350px or the column,
   // whichever is narrower), so they need no `md:` — nothing sits beside them to be squeezed.
   centredSmall: 'mx-auto w-full max-w-[350px] md:clear-both',
@@ -101,7 +101,7 @@ export function BodyPhoto({
       <SanityPhoto photo={value.photo} sizes={sizes} />
 
       {value.photo.caption && (
-        <figcaption className="type-caption mt-3 text-muted">{value.photo.caption}</figcaption>
+        <figcaption className="type-caption mt-2.5 text-muted">{value.photo.caption}</figcaption>
       )}
     </figure>
   )

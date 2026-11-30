@@ -189,7 +189,7 @@
   --radius-3xl: initial;
   --radius-4xl: initial;
 
-  --spacing-section: 6rem; /* 96px — the mockup's gap between bands on the front page */
+  --spacing-section: 5.1rem; /* 82px — the mockup's 96px gap between bands, less 15% (2026-11) */
 
   /*
    * The masthead's rendered height, approximately — it is not sticky, and its height is set by
@@ -198,8 +198,8 @@
    * makes the showcased photo a little smaller, underestimating pushes it below the fold. Change
    * the masthead's type or padding and re-measure these.
    */
-  --spacing-masthead: 8rem; /* below md: up to ~53px wordmark (x-large), byline, 24/16px padding */
-  --spacing-masthead-md: 9.5rem; /* md up: up to 64px wordmark (x-large), byline, 36/22px padding */
+  --spacing-masthead: 7.625rem; /* below md: up to ~53px wordmark (x-large), byline, 20/14px padding */
+  --spacing-masthead-md: 9rem; /* md up: up to 64px wordmark (x-large), byline, 31/19px padding */
 
   --container-shell: 82.5rem; /* 1320px — the mockup's container, centred */
   --container-read: 46.875rem; /* 750px — the prose measure */
@@ -476,7 +476,7 @@
  * a size into a layout utility would put two of them on the same element fighting over it.
  */
 @utility story-row {
-  padding-block: 1rem; /* {spacing.lg} 16px — DESIGN.md's story-row padding */
+  padding-block: 0.85rem; /* DESIGN.md's 16px story-row padding, less 15% (2026-11) */
   border-bottom: 1px solid var(--color-hairline);
 }
 
@@ -503,17 +503,57 @@
  */
 @utility showcase-frame {
   /*
-   * The showcase opens scrolled to the top (`useShowcase`), so the masthead is on screen above
-   * it and the photograph has what is left: masthead + main pt-4 1rem + the heading and
-   * controls ~5rem, with ~1rem to spare at the bottom.
+   * The photograph's height budget. The base is what the window has left once the masthead,
+   * <main>'s top padding, the heading row and `--showcase-below` are taken out — the size at
+   * which everything would fit on screen at once. It is then scaled up 15% (2026-11: she asked
+   * for a larger photograph), which deliberately trades that fit for size: on a tall photograph
+   * the controls now sit a short scroll below the fold. They still land in the same place for
+   * every photograph, because the frame's `min-height` is built from the same budget.
+   *
+   * `--showcase-below` is a fixed slot under every photograph: the caption (mt-2.5 + one line,
+   * ~1.75rem), the gap before the controls (`space-y-5`, 1.25rem) and the controls (~1.25rem).
+   * The controls sit at the frame's bottom (`mt-auto`), so they land in the same place for every
+   * photograph — tall or wide, captioned or not. Only a caption that wraps past one line can
+   * still push them down.
    */
-  --showcase-h: calc(100dvh - var(--spacing-masthead) - 7rem);
+  --showcase-below: 4.25rem;
+  --showcase-h: calc((100dvh - var(--spacing-masthead) - 5.75rem - var(--showcase-below)) * 1.15);
+  min-height: calc(var(--showcase-h) + var(--showcase-below));
   @variant md {
-    --showcase-h: calc(100dvh - var(--spacing-masthead-md) - 7rem);
+    --showcase-h: calc(
+      (100dvh - var(--spacing-masthead-md) - 5.75rem - var(--showcase-below)) * 1.15
+    );
   }
   @variant lg {
-    /* main pt-6 1.5rem */
-    --showcase-h: calc(100dvh - var(--spacing-masthead-md) - 7.5rem);
+    /* main lg:pt-4.75 */
+    --showcase-h: calc(
+      (100dvh - var(--spacing-masthead-md) - 6rem - var(--showcase-below)) * 1.15
+    );
+  }
+}
+
+/*
+ * While the showcase is open, every box from <main> down to the frame becomes a growing flex
+ * column, so on a page shorter than the window the frame still reaches the bottom of <main> and
+ * its controls (`mt-auto` on the `<nav>` in `PhotoShowcase`) sit just above the footer's rule.
+ * `:has()` rather than classes on each wrapper because the depth differs by page (a gallery
+ * page's wrapper `<div>`, `AllShotsView`'s own root) and none of them should know the showcase
+ * exists. `<main>` is already `flex-1` in `MainColumn`'s column, so this only adds the inner
+ * stretch — and trims `<main>`'s bottom padding (`pb-16` / `lg:pb-22.5`) so the controls sit
+ * 1.2rem / 1.6rem above the rule rather than a screen's worth of paper away from it.
+ */
+main:has(.showcase-frame),
+main :has(.showcase-frame),
+.showcase-frame {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+main:has(.showcase-frame) {
+  padding-bottom: 1.2rem;
+  @variant lg {
+    padding-bottom: 1.6rem;
   }
 }
 

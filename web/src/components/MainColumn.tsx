@@ -28,7 +28,7 @@ export function MainColumn({ children, footer }: { children: ReactNode, footer: 
 
   return (
     <div inert={isOpen} className="flex flex-1 flex-col">
-      <main className="main-column mx-auto w-full max-w-shell flex-1 pt-4 pb-20 lg:pt-6 lg:pb-28">
+      <main className="main-column mx-auto w-full max-w-shell flex-1 pt-3.25 pb-16 lg:pt-4.75 lg:pb-22.5">
         {children}
       </main>
       {footer}

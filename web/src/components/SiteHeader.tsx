@@ -137,12 +137,12 @@ export function SiteHeader({ nav, title, titleSize, byline }: {
     */
     <header className="print:hidden">
       <div className="main-column mx-auto max-w-shell">
-        <div className="flex items-start justify-between gap-x-8 gap-y-5 border-b border-hairline pt-6 pb-4 md:flex-wrap md:items-baseline-last md:pt-9 md:pb-[22px]">
+        <div className="flex items-start justify-between gap-x-8 gap-y-4.25 border-b border-hairline pt-5 pb-3.5 md:flex-wrap md:items-baseline-last md:pt-7.75 md:pb-[19px]">
           {/*
             `inert` while the drawer is open: the full-screen sheet covers the wordmark on a
             phone, and a hidden link should not take focus. The drawer only opens below `md`.
           */}
-          <div className="flex min-w-0 flex-col gap-1.5" inert={isOpen}>
+          <div className="flex min-w-0 flex-col gap-1.25" inert={isOpen}>
             {/* `data-size` is her `siteSettings.titleSize`; `type-wordmark` maps it to a size. */}
             <h1 className="type-wordmark" data-size={titleSize}>
               <Link href="/" className="text-ink transition-colors hover:text-accent">

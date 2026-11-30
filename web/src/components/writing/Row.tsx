@@ -53,7 +53,7 @@ export function Row({ item }: { item: WritingItem }) {
       */}
       <WritingLink
         item={item}
-        className="story-row group grid grid-cols-[4.5rem_1fr] items-start gap-x-4 gap-y-2 sm:grid-cols-[5.75rem_1fr_8rem] sm:items-center sm:gap-x-6 sm:gap-y-0"
+        className="story-row group grid grid-cols-[4.5rem_1fr] items-start gap-x-4 gap-y-1.75 sm:grid-cols-[5.75rem_1fr_8rem] sm:items-center sm:gap-x-6 sm:gap-y-0"
       >
         {/* Reserved whether or not there is a photo — see the note above. */}
         <div className="row-span-2 sm:row-span-1">
@@ -78,7 +78,7 @@ export function Row({ item }: { item: WritingItem }) {
             summary set at the same weight competes with it down a column of six.
           */}
           {item.summary && (
-            <p className="type-body-lead mt-1 text-muted">{item.summary}</p>
+            <p className="type-body-lead mt-0.75 text-muted">{item.summary}</p>
           )}
         </div>
 
@@ -133,7 +133,7 @@ export function Row({ item }: { item: WritingItem }) {
           */}
           <p
             aria-hidden="true"
-            className="type-caption mt-3 uppercase tracking-[0.12em] text-accent opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+            className="type-caption mt-2.5 uppercase tracking-[0.12em] text-accent opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
           >
             Read More &rarr;
           </p>

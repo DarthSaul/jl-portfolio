@@ -87,7 +87,7 @@ export default async function CopyPage() {
       )}
 
       {lead && (
-        <div className={writing?.page?.intro ? 'mt-8' : undefined}>
+        <div className={writing?.page?.intro ? 'mt-6.75' : undefined}>
           <Lead item={lead} label={leadLabel} />
         </div>
       )}

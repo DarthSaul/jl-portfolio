@@ -335,9 +335,10 @@ fields and inserts new `menuOrder` items beside their default neighbours).
   (`items-baseline-last`), over a 1px ink rule. No social icons in the masthead (moved to the
   footer 2026-11). Menu labels are
   sentence case, not uppercased; the active item has a 2px accent underline.
-  Below `md` the menu is a full-screen drawer (`fixed inset-0`, the toggle raised
-  above it with `z-50` so it also closes it) — one panel element at every width, never
-  rendered twice. It owns every drawer effect (Escape, scroll lock, close on `md` crossing and on
+  Below `md` the menu is a bottom sheet (`fixed inset-x-0 bottom-0`, only as tall as its
+  links, sliding up over a dimmed backdrop that closes it on a tap; the toggle is raised above the
+  backdrop with `z-50` so it also closes it) — one panel element at every width, never
+  rendered twice. Closed, it stays rendered but `invisible` + `translate-y-full`, so it can slide. It owns every drawer effect (Escape, scroll lock, close on `md` crossing and on
   navigation). `MainColumn` makes `<main>` and the footer `inert` while the drawer is open.
   `SiteFooter.tsx` (server): a rule, copyright and credit, and three icon links (Instagram,
   Substack, email — `SITE.social`, `SiteSocialIcon`; above the copyright below `sm`, via

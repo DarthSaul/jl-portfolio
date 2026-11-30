@@ -560,9 +560,9 @@ export type ABOUT_QUERY_RESULT = {
 } | null;
 
 // Source: ../web/src/sanity/queries/allShots.ts
-// Variable: ALL_SHOTS_QUERY
-// Query: {    "photos": *[_type == "photo" && excludeFromIndex != true && (count(coalesce(tags, [])) == 0 || count(tags[@->excludeFromIndex != true]) > 0) && (count($filterTags) == 0 || references(*[_type == "tag" && slug.current in $filterTags]._id))]      | order(dateTaken desc, _createdAt desc)[$offset...$end]{   _id,  alt,  caption,  "asset": image.asset->{    url,    "lqip": metadata.lqip,    "width": metadata.dimensions.width,    "height": metadata.dimensions.height  } },    "total": count(*[_type == "photo" && excludeFromIndex != true && (count(coalesce(tags, [])) == 0 || count(tags[@->excludeFromIndex != true]) > 0) && (count($filterTags) == 0 || references(*[_type == "tag" && slug.current in $filterTags]._id))]),    "tagsInUse": *[_type == "tag" && excludeFromIndex != true && _id in array::unique(      *[_type == "photo" && excludeFromIndex != true && count(tags) > 0].tags[]._ref    )] | order(title asc){ title, "slug": slug.current }  }
-export type ALL_SHOTS_QUERY_RESULT = {
+// Variable: INDEX_QUERY
+// Query: {    "photos": *[_type == "photo" && excludeFromIndex != true && (count(coalesce(tags, [])) == 0 || count(tags[@->excludeFromIndex != true]) > 0)]      | order(dateTaken desc, _createdAt desc){   _id,  alt,  caption,  "asset": image.asset->{    url,    "lqip": metadata.lqip,    "width": metadata.dimensions.width,    "height": metadata.dimensions.height  }, "tagSlugs": tags[]->slug.current },    "tagsInUse": *[_type == "tag" && excludeFromIndex != true && _id in array::unique(      *[_type == "photo" && excludeFromIndex != true && count(tags) > 0].tags[]._ref    )] | order(title asc){ title, "slug": slug.current }  }
+export type INDEX_QUERY_RESULT = {
   photos: Array<{
     _id: string;
     alt: string;
@@ -573,28 +573,13 @@ export type ALL_SHOTS_QUERY_RESULT = {
       width: number | null;
       height: number | null;
     };
+    tagSlugs: Array<string> | null;
   }>;
-  total: number;
   tagsInUse: Array<{
     title: string;
     slug: string;
   }>;
 };
-
-// Source: ../web/src/sanity/queries/allShots.ts
-// Variable: MORE_PHOTOS_QUERY
-// Query: *[_type == "photo" && excludeFromIndex != true && (count(coalesce(tags, [])) == 0 || count(tags[@->excludeFromIndex != true]) > 0) && (count($filterTags) == 0 || references(*[_type == "tag" && slug.current in $filterTags]._id))]    | order(dateTaken desc, _createdAt desc)[$offset...$end]{   _id,  alt,  caption,  "asset": image.asset->{    url,    "lqip": metadata.lqip,    "width": metadata.dimensions.width,    "height": metadata.dimensions.height  } }
-export type MORE_PHOTOS_QUERY_RESULT = Array<{
-  _id: string;
-  alt: string;
-  caption: string | null;
-  asset: {
-    url: string;
-    lqip: string | null;
-    width: number | null;
-    height: number | null;
-  };
-}>;
 
 // Source: ../web/src/sanity/queries/home.ts
 // Variable: HOME_QUERY
@@ -737,21 +722,6 @@ export type NAV_QUERY_RESULT = {
     slug: string;
   }>;
 };
-
-// Source: ../web/src/sanity/queries/photo.ts
-// Variable: PHOTO_BY_ID_QUERY
-// Query: *[_type == "photo" && _id == $photoId && excludeFromIndex != true && (count(coalesce(tags, [])) == 0 || count(tags[@->excludeFromIndex != true]) > 0)][0]{   _id,  alt,  caption,  "asset": image.asset->{    url,    "lqip": metadata.lqip,    "width": metadata.dimensions.width,    "height": metadata.dimensions.height  } }
-export type PHOTO_BY_ID_QUERY_RESULT = {
-  _id: string;
-  alt: string;
-  caption: string | null;
-  asset: {
-    url: string;
-    lqip: string | null;
-    width: number | null;
-    height: number | null;
-  };
-} | null;
 
 // Source: ../web/src/sanity/queries/shots.ts
 // Variable: GALLERY_QUERY
@@ -1011,11 +981,9 @@ import "@sanity/client";
 declare module "@sanity/client" {
   interface SanityQueries {
     '\n  *[_type == "aboutPage"][0]{\n    title,\n    introHeading,\n    intro,\n    body[]{\n      ...,\n      _type == "postPhoto" => { photo->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n } }\n    }\n  }\n': ABOUT_QUERY_RESULT;
-    '\n  {\n    "photos": *[_type == "photo" && excludeFromIndex != true && (count(coalesce(tags, [])) == 0 || count(tags[@->excludeFromIndex != true]) > 0) && (count($filterTags) == 0 || references(*[_type == "tag" && slug.current in $filterTags]._id))]\n      | order(dateTaken desc, _createdAt desc)[$offset...$end]{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n },\n\n    "total": count(*[_type == "photo" && excludeFromIndex != true && (count(coalesce(tags, [])) == 0 || count(tags[@->excludeFromIndex != true]) > 0) && (count($filterTags) == 0 || references(*[_type == "tag" && slug.current in $filterTags]._id))]),\n\n    "tagsInUse": *[_type == "tag" && excludeFromIndex != true && _id in array::unique(\n      *[_type == "photo" && excludeFromIndex != true && count(tags) > 0].tags[]._ref\n    )] | order(title asc){ title, "slug": slug.current }\n  }\n': ALL_SHOTS_QUERY_RESULT;
-    '\n  *[_type == "photo" && excludeFromIndex != true && (count(coalesce(tags, [])) == 0 || count(tags[@->excludeFromIndex != true]) > 0) && (count($filterTags) == 0 || references(*[_type == "tag" && slug.current in $filterTags]._id))]\n    | order(dateTaken desc, _createdAt desc)[$offset...$end]{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }\n': MORE_PHOTOS_QUERY_RESULT;
+    '\n  {\n    "photos": *[_type == "photo" && excludeFromIndex != true && (count(coalesce(tags, [])) == 0 || count(tags[@->excludeFromIndex != true]) > 0)]\n      | order(dateTaken desc, _createdAt desc){ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n, "tagSlugs": tags[]->slug.current },\n\n    "tagsInUse": *[_type == "tag" && excludeFromIndex != true && _id in array::unique(\n      *[_type == "photo" && excludeFromIndex != true && count(tags) > 0].tags[]._ref\n    )] | order(title asc){ title, "slug": slug.current }\n  }\n': INDEX_QUERY_RESULT;
     '\n  *[_type == "homePage"][0]{\n    title,\n    "heroLayout": coalesce(heroLayout, "grid"),\n    "showCarouselMenu": coalesce(showCarouselMenu, true),\n    "carouselPhotos": select(\n      heroLayout == "carousel" => coalesce(carouselPhotos[]{\n        _key,\n        photo->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n },\n        "gallery": gallery->{ title, "slug": slug.current }\n      }, []),\n      []\n    ),\n    featuredWriting[]->{ \n  _id,\n  _type,\n  title,\n  publishedAt,\n  summary,\n  coverPhoto->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n },\n  _type == "article" => { url, publication },\n  _type == "post" => { "slug": slug.current }\n },\n    "featuredPhotos": coalesce(featuredPhotos[]{\n      _key,\n      "showPeek": showPeek == true,\n      photo->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n },\n      "gallery": gallery->{ title, "slug": slug.current, \n    "preview": select(\n      count(tags[defined(@._ref)]) > 0 => (coalesce(leadPhotos[_ref != ^.^.photo._ref][0...3]->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }, [])\n        + (*[_type == "photo" && references(^.tags[]._ref) && !(_id in coalesce(^.leadPhotos[]._ref, [])) && _id != ^.^.photo._ref]\n          | order(_createdAt asc)[0...3]{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }))[0...3],\n      photos[_ref != ^.^.photo._ref][0...3]->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }\n    )\n }\n    }, [])\n  }\n': HOME_QUERY_RESULT;
     '{\n  "placed": *[_type == "siteSettings" && _id == "siteSettings"][0]\n    .galleryOrder[defined(@->slug.current)]->{\n      _id,\n      title,\n      "slug": slug.current\n    },\n  "rest": *[\n    _type == "gallery"\n    && defined(slug.current)\n    && !(_id in coalesce(*[_type == "siteSettings" && _id == "siteSettings"][0].galleryOrder[]._ref, []))\n  ] | order(title asc){\n    _id,\n    title,\n    "slug": slug.current\n  }\n}': NAV_QUERY_RESULT;
-    '\n  *[_type == "photo" && _id == $photoId && excludeFromIndex != true && (count(coalesce(tags, [])) == 0 || count(tags[@->excludeFromIndex != true]) > 0)][0]{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }\n': PHOTO_BY_ID_QUERY_RESULT;
     '\n  *[_type == "gallery" && slug.current == $slug][0]{ \n    title,\n    description,\n    preset,\n    "photos": select(\n      count(tags[defined(@._ref)]) > 0 => coalesce(leadPhotos[]->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }, [])\n        + (*[_type == "photo" && references(^.tags[]._ref) && !(_id in coalesce(^.leadPhotos[]._ref, []))]\n          | order(_createdAt asc){ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }),\n      photos[]->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }\n    )\n }\n': GALLERY_QUERY_RESULT;
     '\n  *[_type == "featuredPage" && _id == "featuredPage"][0]{ \n    title,\n    description,\n    preset,\n    "photos": select(\n      count(tags[defined(@._ref)]) > 0 => coalesce(leadPhotos[]->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }, [])\n        + (*[_type == "photo" && references(^.tags[]._ref) && !(_id in coalesce(^.leadPhotos[]._ref, []))]\n          | order(_createdAt asc){ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }),\n      photos[]->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }\n    )\n }\n': FEATURED_QUERY_RESULT;
     '\n  *[_type == "siteSettings" && _id == "siteSettings"][0]{\n    title,\n    "titleSize": coalesce(titleSize, "medium"),\n    byline,\n    description,\n    showPortrait,\n    navLabels{ start, galleries, featured, allShots, copy, bio },\n    "menuOrder": menuOrder[].page\n  }\n': SITE_SETTINGS_QUERY_RESULT;

@@ -6,8 +6,8 @@ import { INDEX_VISIBILITY, PHOTO_PROJECTION } from './photo'
  * How many photographs arrive per request. Large enough to fill a wide screen, small enough to be
  * cheap.
  *
- * It lives beside the queries it sizes because it now has **two** readers that must agree: the page
- * asks for the first slice with it, and `app/api/photos` clamps its own slice to it so a public
+ * It lives beside the query it sizes because it has **two** readers that must agree: the page
+ * sends the first slice with it, and `app/api/photos` clamps its own slice to it so a public
  * endpoint cannot be asked for the whole set at once. Two copies of this number would mean a cap
  * that silently stopped matching the page size.
  *
@@ -18,86 +18,64 @@ import { INDEX_VISIBILITY, PHOTO_PROJECTION } from './photo'
 export const PAGE_SIZE = 24
 
 /**
- * /gallery/all — the index of everything she has uploaded.
+ * /gallery/all — the index of everything she has uploaded, **fetched whole and with no parameters**.
+ *
+ * ## Why one query with no parameters (2026-11)
+ *
+ * This used to be three queries — the first page, a "load more" slice and a by-id lookup — each
+ * parameterised by the tag filter, the slice and the photo id. Every distinct parameter set is a
+ * distinct Data Cache entry, and so a distinct request to Sanity. That is fine for a visitor, who
+ * reaches a handful of filters. It is not fine for a crawler: the tag chips are links that toggle
+ * a tag in or out, so with 19 tags the index exposes 2^19 filtered addresses, each of those
+ * multiplied by every `?photo=` deep link, and every one of them is a cache miss. In late
+ * November 2026 Amazonbot walked that space at ~900 requests an hour and the project ran ~30,000
+ * API CDN requests a day against the Free plan's million a month.
+ *
+ * So the server now reads the whole visible index once — one cache key, whatever the address —
+ * and filters, slices, counts and looks up by id in memory (`sanity/photoIndex.ts`). However many
+ * addresses a crawler invents, Sanity sees at most one request for this query per revalidation
+ * window. The browser still receives one page at a time: the slicing moved from GROQ to the server,
+ * not to the client, so the LQIP weight the paging exists to bound is unchanged on the wire.
+ *
+ * What it costs: the Data Cache entry holds every visible photograph's projection, roughly a
+ * kilobyte each for the LQIP. ~250 photographs is ~300 kB, well inside the cache's 2 MB per-entry
+ * limit. If the archive ever grows towards a few thousand, revisit — the limit fails by *not
+ * caching*, which would bring the original problem back quietly.
  *
  * ## The visible set, defined once — now literally once
  *
  * The filter is `INDEX_VISIBILITY` from `queries/photo.ts`: hidden only if she said so, per
  * photograph or by every one of its tags. Each flag reads `!= true` rather than `!x` or
- * `== false` because the fields are optional — a missing field must mean visible. Verified
- * against the live dataset when the photo flag landed: `!= true`, `!defined(x) || x == false`
- * and `!(x == true)` all return the full set, and `!= true` is the shortest true statement of
- * the intent.
+ * `== false` because the fields are optional — a missing field must mean visible.
  *
- * This paragraph used to argue *against* interpolating the predicate: it was two terms in one
- * file, short enough to read twice, and a GROQ fragment spliced into a filter is invisible to
- * anyone reading the query. The tag rule reversed the balance — three terms with a coalesce
- * and a dereference, appearing in two files (the showcase's by-id query restates it) — and
- * the failure mode of a drifted copy is unchanged: the count disagrees with the list and the
- * page paginates towards photographs that are not there. Interpolation makes "identical"
- * mechanical, which is what `PHOTO_PROJECTION` already does one line up.
+ * Because the by-id lookup now finds the photograph in this same list, it applies
+ * `INDEX_VISIBILITY` by construction: a hidden photograph is not in the list, so `?photo=` cannot
+ * reach it through the index. That used to be a restatement of the predicate in a second query;
+ * now there is nothing to restate.
  *
- * ## Paging
+ * ## Filtering, in memory
  *
- * `[$offset...$end]` is a GROQ slice, so exactly one page of documents crosses the wire. Both
- * indices are absolute — `$end` is where the slice stops, not how many rows come back, which is
- * why it is not called `$limit`. The
- * cost that matters is not the document count but the LQIP: every projected photo carries a
- * base64 placeholder of roughly a kilobyte, so 200 photographs is ~200 kB of JSON before a
- * single image is requested. That is the reason this pages at all, and the reason `MORE_QUERY`
- * exists rather than the page re-fetching `[0...shown]` and throwing the previous slice away.
- *
- * ## Filtering
- *
- * `$filterTags` is an array of tag *slugs*, and an empty array means "everything". Slugs rather
- * than document ids because the array is built straight from the URL — `?tag=life&tag=chile-2021`
- * — and an address should say what it filters by. `references()` turns those into ids in one
- * indexed step.
- *
- * **Union, not intersection.** A photograph matching *any* selected tag is in. Adding a filter
- * therefore always widens the set, which is the behaviour that cannot surprise her: with one
- * trip tag per photograph, an intersection would return nothing the moment a second tag was
- * ticked. The intersection form, if it is ever wanted, is
- * `count(tags[@->slug.current in $filterTags]) == count($filterTags)`.
- *
- * `count($filterTags) == 0 ||` short-circuits the unfiltered case rather than letting
- * `references()` run against an empty subquery, which would match nothing and empty the page.
- *
- * `references()` matches a reference anywhere in the document. On a `photo` the only other
- * reference is `image.asset`, whose id a `_type == "tag"` subquery can never return, so this is
- * exact as well as fast. The precise-but-slower alternative is
- * `count(tags[@._ref in *[_type == "tag" && slug.current in $filterTags]._id]) > 0`.
- *
- * **It is not called `$tag`, and that is not a style choice.** `QueryParams` in `@sanity/client`
- * reserves a list of keys as `never` — `tag`, `query`, `perspective`, `signal`, `token`,
- * `cache`, `headers`, `timeout` and others — because they are *fetch options*, and passing one
- * as a GROQ parameter is nearly always a mistake someone is about to spend an hour on. `tag` is
- * request tagging for Sanity's own logging. A parameter named `$tag` therefore fails to
- * typecheck with "Type 'string' is not assignable to type 'undefined'", which names the
- * overload it fell through to rather than the collision. Check that list before naming a
- * parameter after anything that sounds like a request setting.
+ * `tagSlugs` carries every tag the photograph references, hidden tags included, which is exactly
+ * what the GROQ filter `references(*[_type == "tag" && slug.current in $filterTags]._id)` used to
+ * match. **Union, not intersection**: a photograph carrying any selected tag is in, so adding a
+ * filter always widens the set. A dangling reference dereferences to `null` and matches nothing,
+ * as it did in GROQ.
  *
  * `tagsInUse` powers the filter row and is deliberately computed from photographs rather than
  * being every tag she has made: a filter that returns nothing is worse than a filter that is
- * absent. It ignores `$filterTags` — the row must keep offering the other tags once one is
+ * absent. It ignores the selection — the row must keep offering the other tags once one is
  * chosen — but it respects both hide flags: the tag's own `excludeFromIndex != true` drops a
  * hidden tag's chip, and the photo subquery's flag drops a tag carried only by photographs she
  * has hidden one by one. The photo subquery deliberately does NOT restate the every-tag-hidden
  * rule, because it cannot change the answer: any tag that survives the outer filter is
  * visible, and a photograph carrying a visible tag is on the index by definition.
  *
- * It now returns the tag's name and slug rather than a bare string, and orders by name in GROQ.
- * Both follow from tags being documents: the name is content, and sorting it here deleted a
- * client-side sort that had to reach for a lookup table to know what a value was called. The
- * dedupe is on `_ref` strings rather than on projected objects, because the id is the identity
- * and `array::unique` over objects is not something to lean on.
+ * The order is the order the page shows: newest `dateTaken` first, `_createdAt` breaking ties.
  */
-export const ALL_SHOTS_QUERY = defineQuery(`
+export const INDEX_QUERY = defineQuery(`
   {
-    "photos": *[_type == "photo" && ${INDEX_VISIBILITY} && (count($filterTags) == 0 || references(*[_type == "tag" && slug.current in $filterTags]._id))]
-      | order(dateTaken desc, _createdAt desc)[$offset...$end]{ ${PHOTO_PROJECTION} },
-
-    "total": count(*[_type == "photo" && ${INDEX_VISIBILITY} && (count($filterTags) == 0 || references(*[_type == "tag" && slug.current in $filterTags]._id))]),
+    "photos": *[_type == "photo" && ${INDEX_VISIBILITY}]
+      | order(dateTaken desc, _createdAt desc){ ${PHOTO_PROJECTION}, "tagSlugs": tags[]->slug.current },
 
     "tagsInUse": *[_type == "tag" && excludeFromIndex != true && _id in array::unique(
       *[_type == "photo" && excludeFromIndex != true && count(tags) > 0].tags[]._ref
@@ -110,28 +88,8 @@ export const ALL_SHOTS_QUERY = defineQuery(`
  *
  * Read back off the generated result rather than written out, for the reason `PhotoProjection`
  * is: a hand-written shape sitting parallel to a generated one is how a query and a component
- * drift. It replaces `PhotoTag` from the deleted `content/tags.ts`, which was a union of string
- * literals kept honest by a `Record<PhotoTag, string>` of labels. Neither is needed now — the
- * name is content and travels with the query, so there is no second copy to keep honest.
+ * drift.
  */
 export type TagOption = NonNullable<
-  import('~~/sanity.types').ALL_SHOTS_QUERY_RESULT
+  import('~~/sanity.types').INDEX_QUERY_RESULT
 >['tagsInUse'][number]
-
-/**
- * The next slice, fetched imperatively when more is asked for.
- *
- * Deliberately narrower than `ALL_SHOTS_QUERY`: no `total` and no `tagsInUse`, because
- * neither changes as you page and re-sending them would be the same two counts on every
- * scroll. The page appends what comes back rather than replacing, so nothing already on
- * screen is re-fetched.
- *
- * The filter predicate is the same `INDEX_VISIBILITY` fragment the queries above interpolate,
- * and has to stay that way — if the two ever disagree, `total` counts one set while the page
- * pages through another, and the "Load more" button walks towards photographs that are not
- * there.
- */
-export const MORE_PHOTOS_QUERY = defineQuery(`
-  *[_type == "photo" && ${INDEX_VISIBILITY} && (count($filterTags) == 0 || references(*[_type == "tag" && slug.current in $filterTags]._id))]
-    | order(dateTaken desc, _createdAt desc)[$offset...$end]{ ${PHOTO_PROJECTION} }
-`)

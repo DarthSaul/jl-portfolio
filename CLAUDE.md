@@ -80,7 +80,7 @@ crop** (2026-11, her call — a constant box on phones; argued in `HeroCarousel.
 | **`@sanity/client` + `groq`** | Through one `sanityFetch` helper. Deliberately not `next-sanity` (bundles visual-editing/preview/webhook machinery we defer). |
 | **`@portabletext/react`** | Renders `proseText` and the two bodies. Use `InferComponents<T>` for the `components` map. |
 | **Sanity image CDN** | Resizing, format negotiation, LQIP. Deliberately not `next/image`. |
-| **Vercel + ISR** | 60s revalidate, set once at the fetch layer. App at `jl-portfolio-seven.vercel.app`; `joanatstake.com` is not yet pointed at it. |
+| **Vercel + ISR** | 5-minute revalidate, set once at the fetch layer. App at `jl-portfolio-seven.vercel.app`; `joanatstake.com` is not yet pointed at it. |
 
 ## The Studio
 
@@ -244,9 +244,9 @@ page. The front page is the exception: its photos link into galleries.
 - **Never a preset.** Never add it to `LAYOUT_PRESETS` or `PRESETS`.
 - **Sizing is a bound:** `--showcase-h` × the photo's `--ar` as a `max-width` on the wrapper. No
   crop, and don't put `max-h` + `w-auto` on the image (fights `w-full` by CSS order).
-- `/gallery/[slug]` resolves the id from its full array. `/gallery/all` falls back to
-  `PHOTO_BY_ID_QUERY`, server-side when the id isn't on page 1. That query **restates
-  `INDEX_VISIBILITY`** — reaching a hidden photo through the index would be a hole.
+- `/gallery/[slug]` resolves the id from its full array. `/gallery/all` resolves it from the
+  whole index in memory (`sanity/photoIndex.ts`), so a hidden photo can't be reached through the
+  index — it isn't in the list.
 - **The index unmounts while the showcase is open**, so the infinite-scroll observer is attached
   via a `useCallback([])` callback ref returning its own cleanup, plus a ref to the current
   `loadMore`. Without both, scroll silently stops after the first close.
@@ -308,7 +308,7 @@ portrait; remove the field with the Studio follow-up below). Read via
 field, and logs `siteSettings: …`. `SITE_FALLBACK` is not the source — don't chase her edits into
 it. **A broken settings read looks like an edit that didn't stick**; check the server log first.
 It swallows rather than throws because the root layout bypasses `error.tsx`. Side effect: `/docs`
-and `/_not-found` revalidate every 60s.
+and `/_not-found` revalidate every 5 minutes.
 
 `siteSettings` was seeded by `studio/scripts/seed-site-settings.ts` (idempotent; fills unset
 fields and inserts new `menuOrder` items beside their default neighbours).
@@ -462,7 +462,7 @@ does not reopen the shell or the two rules.
 ### Queries and types
 
 - **GROQ lives in `web/src/sanity/queries/`, one file per route, never inline.** Exceptions that
-  aren't routes: `photo.ts` (`PHOTO_PROJECTION`, `INDEX_VISIBILITY`, `PHOTO_BY_ID_QUERY`),
+  aren't routes: `photo.ts` (`PHOTO_PROJECTION`, `INDEX_VISIBILITY`),
   `nav.ts`, `siteSettings.ts` (only call via `getSiteSettings()`).
 - **Always `defineQuery` from `groq`**, or typegen skips the query silently. Interpolations are
   resolved by typegen. Typegen's glob is `../web/src/**/*.{ts,tsx}`; a query outside it gets no
@@ -482,11 +482,23 @@ does not reopen the shell or the two rules.
 
 ### Caching
 
-`REVALIDATE = 60` in `sanity/fetch.ts`, passed as `next: { revalidate }` on every read. **No
+`REVALIDATE = 300` in `sanity/fetch.ts`, passed as `next: { revalidate }` on every read. **No
 `export const revalidate` on any page** (segment exports must be literals, and /gallery/all reads
 `searchParams` before fetching). `/gallery/*` and `/featured` are dynamic by design (they read
 `searchParams` for the showcase; `/featured` awaits it explicitly or the build fails). No
 `generateStaticParams` on `/gallery/[slug]`; present on `/copy/[slug]`.
+
+**Every distinct read is a Sanity request once per window, so keep the number of distinct reads
+small.** Sanity's Free plan allows 1M API CDN requests a month and has no rate limit of its own. In
+2026-11 a crawler walked /gallery/all's tag combinations (2^19 addresses) at ~900 requests an hour;
+each was its own cache key and its own Sanity request, ~30k a day. Three changes followed:
+
+- `/gallery/all`, `/api/photos` and `/api/photos/[id]` all read `INDEX_QUERY`, which **takes no
+  parameters**, and filter, slice and look up in memory (`sanity/photoIndex.ts`). Never add a
+  parameter to it: a parameter taken from the URL is a cache key a stranger can mint.
+- The window went from 60s to 5 minutes. It caps the cost of a crawler that reads every page
+  continuously at (distinct reads × windows a month).
+- `app/robots.ts` disallows Amazonbot, the crawler in question. Everyone else is allowed.
 
 ### Errors
 
@@ -553,10 +565,10 @@ web/                         Next app; Vercel's root directory
   public/                    joan-animated.png; docs/ for Field Guide screenshots
   src/app/                   layout.tsx (only layout), globals.css, error.tsx, not-found.tsx,
                              page.tsx, bio/, copy/, copy/[slug]/, gallery/all/,
-                             gallery/[slug]/, featured/, docs/, admin/route.ts,
+                             gallery/[slug]/, featured/, docs/, admin/route.ts, robots.ts,
                              api/photos/ (+ [id]/) — the only browser-called endpoints
   src/sanity/                client.ts (server-only, no defaults), fetch.ts, errors.ts,
-                             siteSettings.ts, queries/
+                             siteSettings.ts, photoIndex.ts (the /gallery/all index), queries/
   src/instagram/feed.ts      server-only Instagram read for the front-page strip
   src/components/            SanityPhoto, SiteHeader, SiteFooter, SiteNav(+List), MainColumn,
                              NavDrawerContext (state only, no effects), Prose*, BodyPhoto,
@@ -587,7 +599,7 @@ other command runs from its package, so check your directory before running anyt
 (`next typegen && tsc --noEmit` — `next typegen` generates `PageProps`/`RouteContext`; don't drop
 it).
 
-Read `next build`'s route table: `/`, `/bio`, `/copy`, `/copy/[slug]` prerendered with 1m
+Read `next build`'s route table: `/`, `/bio`, `/copy`, `/copy/[slug]` prerendered with 5m
 revalidate; `/gallery/*`, `/featured`, `/admin`, `/api/photos*` dynamic. A content route turning
 dynamic means something started reading a request-time API.
 
@@ -699,8 +711,8 @@ Raise these when the relevant work comes up; don't paper over them.
 - **When to retire the promote.** Nothing detects that she's been given the Studio URL; the
   preflight only trips after she creates a document. Decide deliberately and record it here.
 - **`@sanity/vision`** is in `sanity.config.ts` for query building; remove it in the handover PR.
-- **Revalidation shape.** 60s is set. If a minute bothers her, the fix is a webhook doing
-  on-demand revalidation — not before she says so.
+- **Revalidation shape.** 5 minutes is set (was 60s until 2026-11; see Caching for why). If that
+  bothers her, the fix is a webhook doing on-demand revalidation — not a shorter window.
 - **`cacheComponents` (PPR)** would let `/gallery/[slug]` be static and still server-render the
   showcase. It removes `dynamic`/`revalidate`/etc. wholesale — a migration in itself. Revisit when
   render cost is measurable.

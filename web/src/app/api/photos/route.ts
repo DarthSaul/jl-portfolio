@@ -1,6 +1,6 @@
 import { readTags } from '@/lib/showcase'
-import { sanityFetch } from '@/sanity/fetch'
-import { MORE_PHOTOS_QUERY, PAGE_SIZE } from '@/sanity/queries/allShots'
+import { readIndex, slice } from '@/sanity/photoIndex'
+import { PAGE_SIZE } from '@/sanity/queries/allShots'
 
 /**
  * One further slice of `/gallery/all`, for infinite scroll.
@@ -23,16 +23,18 @@ import { MORE_PHOTOS_QUERY, PAGE_SIZE } from '@/sanity/queries/allShots'
  * ## `force-dynamic`
  *
  * A GET route handler is statically evaluated at build time by default, which would freeze one
- * answer and serve it to every request. The read *inside* it is still cached — `sanityFetch`
- * carries `next: { revalidate }` — so this is one Vercel invocation over a Data Cache hit, not a
- * Sanity request per scroll.
+ * answer and serve it to every request. The read *inside* it is still cached, and it is the same
+ * parameterless index read the page makes (`sanity/photoIndex.ts`), so every offset and every tag
+ * selection shares one Data Cache entry — one Vercel invocation over a cache hit, never a Sanity
+ * request per scroll or per filter.
  *
  * ## The slice is clamped, because this is a public endpoint
  *
  * Anyone can call it. That exposes nothing a `curl` against the public project id would not already
  * return, but an unbounded slice would let one request ask for every photograph's LQIP at once —
  * roughly a kilobyte each — which is the exact cost the paging exists to avoid. So `end - offset`
- * is capped at `PAGE_SIZE` and the inputs are floored at zero.
+ * is capped at `PAGE_SIZE` and the inputs are floored at zero. (The server holds the whole index
+ * either way; the clamp is about what goes over the wire to the caller.)
  *
  * Errors are swallowed and answered with `[]`, matching what the browser call did: a failed *extra*
  * page must leave the photographs already on screen intact and the Load more button available to
@@ -53,7 +55,7 @@ export async function GET(request: Request) {
   const offset = int(params.get('offset'), 0)
   const end = Math.min(int(params.get('end'), offset + PAGE_SIZE), offset + PAGE_SIZE)
 
-  const { data } = await sanityFetch(MORE_PHOTOS_QUERY, { filterTags, offset, end })
+  const { data } = await readIndex()
 
-  return Response.json(data ?? [])
+  return Response.json(data ? slice(data, filterTags, offset, end) : [])
 }

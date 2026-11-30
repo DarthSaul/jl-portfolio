@@ -12,11 +12,12 @@ import { SanityUnreachableError } from './errors'
  * Five minutes: she publishes in the Studio and the change appears within five minutes, with no
  * build to know about or wait for.
  *
- * It was sixty seconds until 2026-11. The number is also the ceiling on what the site can cost
- * Sanity: each cached read is refetched at most once per window, however many requests arrive, so
- * a crawler walking every page continuously costs roughly (distinct reads × windows per month).
- * At a minute that ceiling sat above the Free plan's million API CDN requests a month; at five it
- * is a fraction of it. The other half of that fix is `INDEX_QUERY` taking no parameters, so the
+ * It was sixty seconds until 2026-11. The number also sets what the site costs Sanity: each
+ * cached read is normally refetched once per window, however many requests arrive, so a crawler
+ * walking every page continuously costs roughly (distinct reads × windows per month). That's an
+ * estimate, not a ceiling, because Next.js can evict a cache entry before its window ends. At a
+ * minute the estimate sat above the Free plan's million API CDN requests a month; at five it is a
+ * fraction of it. The other half of that fix is `INDEX_QUERY` taking no parameters, so the
  * count of distinct reads stays small — see `sanity/photoIndex.ts`.
  *
  * If five minutes feels wrong to her, the answer is a Sanity webhook doing on-demand revalidation

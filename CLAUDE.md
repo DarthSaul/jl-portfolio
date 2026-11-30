@@ -496,8 +496,9 @@ each was its own cache key and its own Sanity request, ~30k a day. Three changes
 - `/gallery/all`, `/api/photos` and `/api/photos/[id]` all read `INDEX_QUERY`, which **takes no
   parameters**, and filter, slice and look up in memory (`sanity/photoIndex.ts`). Never add a
   parameter to it: a parameter taken from the URL is a cache key a stranger can mint.
-- The window went from 60s to 5 minutes. It caps the cost of a crawler that reads every page
-  continuously at (distinct reads × windows a month).
+- The window went from 60s to 5 minutes. A crawler that reads every page continuously costs roughly
+  (distinct reads × windows a month). That's an estimate, not a ceiling: Next.js can evict a Data
+  Cache entry before its window ends, and the next read then goes to Sanity again.
 - `app/robots.ts` disallows Amazonbot, the crawler in question. Everyone else is allowed.
 
 ### Errors

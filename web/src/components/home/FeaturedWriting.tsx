@@ -42,7 +42,7 @@ type Home = NonNullable<HOME_QUERY_RESULT>
  * independently rather than being stretched to a common baseline.
  *
  * Below `md` the cards are one per row and none of this applies, which is why it is all
- * `md:`-prefixed. `md:gap-y-0` is part of that: the `gap-10` that separates stacked cards on a
+ * `md:`-prefixed. `md:gap-y-0` is part of that: the `gap-8.5` that separates stacked cards on a
  * phone would otherwise reappear as a 40px gutter between the two shared rows on desktop.
  */
 export function FeaturedWriting({ items }: { items: Home['featuredWriting'] }) {
@@ -53,12 +53,12 @@ export function FeaturedWriting({ items }: { items: Home['featuredWriting'] }) {
         both sitting on a 1px ink rule. "Featured writing" is hardcoded, sentence case, at the
         Instagram handle's size (`type-display-md`, 32px on desktop) — smaller than a page title.
       */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-3.5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-3">
         <h2 id="featured-writing-heading" className="type-display-md text-ink">
           Featured writing
         </h2>
-        <Link href="/copy" className="type-body-sm-strong text-ink transition-colors hover:text-accent">
-          All copy →
+        <Link href="/copy" aria-label="All copy" className="type-body-sm-strong text-ink transition-colors hover:text-accent">
+          <span aria-hidden="true">→</span>
         </Link>
       </div>
 
@@ -69,7 +69,7 @@ export function FeaturedWriting({ items }: { items: Home['featuredWriting'] }) {
         token sizes and all, rather than a second set of `type-*` tokens for one section. Phones
         keep full size — one card per row, already narrow.
       */}
-      <ul className="mt-7 grid gap-10 md:grid-cols-[repeat(3,calc((100%-4rem)/3*0.85))] md:grid-rows-[auto_auto] md:justify-between md:gap-x-8 md:gap-y-0">
+      <ul className="mt-6 grid gap-8.5 md:grid-cols-[repeat(3,calc((100%-4rem)/3*0.85))] md:grid-rows-[auto_auto] md:justify-between md:gap-x-8 md:gap-y-0">
         {items.map(item => (
           <li key={item._id} className="md:row-span-2 md:grid md:grid-rows-subgrid md:[zoom:0.85]">
             {/*
@@ -102,19 +102,19 @@ export function FeaturedWriting({ items }: { items: Home['featuredWriting'] }) {
                 The eyebrow: a link out names its publication; a post is on this site and does not
                 need to say so. Both carry the date, which is what orders her writing everywhere.
               */}
-              <p className="type-byline mt-4 uppercase text-accent">
+              <p className="type-byline mt-3.5 uppercase text-accent">
                 {item._type === 'article' && `${item.publication} · `}
                 <time dateTime={item.publishedAt}>{formatDate(item.publishedAt)}</time>
               </p>
 
-              <h3 className="type-display-sm mt-3">
+              <h3 className="type-display-sm mt-2.5">
                 <WritingLink item={item} className="text-ink transition-colors hover:text-accent">
                   {item.title}
                 </WritingLink>
               </h3>
 
               {item.summary && (
-                <p className="type-body-md mt-3 text-ink-soft">{item.summary}</p>
+                <p className="type-body-md mt-2.5 text-ink-soft">{item.summary}</p>
               )}
 
               {/*
@@ -126,7 +126,7 @@ export function FeaturedWriting({ items }: { items: Home['featuredWriting'] }) {
               <WritingLink
                 item={item}
                 aria-label={`Read more: ${item.title}`}
-                className="type-body-sm-strong mt-3 inline-block text-ink transition-colors hover:text-accent"
+                className="type-body-sm-strong mt-2.5 inline-block text-ink transition-colors hover:text-accent"
               >
                 Read more →
               </WritingLink>

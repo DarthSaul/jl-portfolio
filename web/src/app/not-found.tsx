@@ -11,7 +11,7 @@ import Link from 'next/link'
  */
 export default function NotFound() {
   return (
-    <div className="max-w-read space-y-6">
+    <div className="max-w-read space-y-5">
       <h2 className="type-display-lg text-ink">Nothing at this address.</h2>
 
       <p className="type-body-lg text-muted">

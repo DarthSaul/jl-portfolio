@@ -16,7 +16,7 @@ export type PostPhoto = Extract<
  * below, and the alt text `SanityPhoto` reads for itself. Nothing is passed in by the essay that
  * contains it, so fixing a caption in the Studio fixes it in every post the photograph appears in.
  *
- * RULE 2. `layout` is a preset, not a positioning control — a fixed list of two, no numbers, each
+ * RULE 2. `layout` is a preset, not a positioning control — a fixed list, no numbers, each
  * branch responsive on its own terms. `objects/postPhoto.ts` argues that distinction at length;
  * the short version is that she chooses *which arrangement*, never a measurement, and both
  * arrangements work at every width without her checking.
@@ -50,7 +50,11 @@ export type PostPhoto = Extract<
  * follows a wrapped one closely enough is drawn straight through it.
  */
 const LAYOUTS = {
-  wrap: 'w-full md:mb-4 md:w-[350px] md:clear-both',
+  wrap: 'w-full md:mb-3.5 md:w-[350px] md:clear-both',
+  // Centred sizes are bounds at every width (a phone shows the small one at 350px or the column,
+  // whichever is narrower), so they need no `md:` — nothing sits beside them to be squeezed.
+  centredSmall: 'mx-auto w-full max-w-[350px] md:clear-both',
+  centredMedium: 'mx-auto w-full max-w-read md:clear-both',
   full: 'w-full md:clear-both',
 } satisfies Record<NonNullable<PostPhoto['layout']>, string>
 
@@ -62,6 +66,13 @@ const LAYOUTS = {
  */
 const FULL_SIZES
   = '(min-width: 90rem) 1328px, (min-width: 80rem) calc(100vw - 7rem), (min-width: 64rem) calc(100vw - 5rem), calc(100vw - 2.5rem)'
+
+const SIZES = {
+  wrap: '(min-width: 768px) 350px, 100vw',
+  centredSmall: 'min(350px, 100vw)',
+  centredMedium: 'min(46.875rem, 100vw)', // --container-read
+  full: FULL_SIZES,
+} satisfies Record<NonNullable<PostPhoto['layout']>, string>
 
 const FLOAT = {
   right: 'md:float-right md:ml-8',
@@ -78,13 +89,10 @@ export function BodyPhoto({
 }) {
   const layout = value.layout ?? 'wrap'
 
-  // `sizes` follows the layout, not the viewport: a wrapped photo never exceeds 350px, while a
-  // full-width one fills the main column. Asking for the larger ladder in both cases would download
-  // several times the pixels a wrapped photo can show.
-  const sizes
-    = layout === 'full'
-      ? FULL_SIZES
-      : '(min-width: 768px) 350px, 100vw'
+  // `sizes` follows the layout, not the viewport: a wrapped or small photo never exceeds 350px,
+  // while a full-width one fills the main column. Asking for the larger ladder in every case would
+  // download several times the pixels a small photo can show.
+  const sizes = SIZES[layout]
 
   const float = layout === 'wrap' && side ? FLOAT[side] : ''
 
@@ -93,7 +101,7 @@ export function BodyPhoto({
       <SanityPhoto photo={value.photo} sizes={sizes} />
 
       {value.photo.caption && (
-        <figcaption className="type-caption mt-3 text-muted">{value.photo.caption}</figcaption>
+        <figcaption className="type-caption mt-2.5 text-muted">{value.photo.caption}</figcaption>
       )}
     </figure>
   )

@@ -91,7 +91,7 @@ export function GalleryView({
         one photograph is open or all of them are. `tabIndex={-1}` is where focus lands when the
         showcase closes and the tile that opened it cannot be found — a deep link, most often.
       */}
-      <h2 tabIndex={-1} className="type-display-lg text-ink outline-none">
+      <h2 tabIndex={-1} className="type-display-md text-ink outline-none">
         {title}
       </h2>
 

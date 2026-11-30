@@ -53,7 +53,7 @@ export function Intro({
       {intro && (
         <ProseText
           value={intro}
-          className={['type-body-lg', heading && 'mt-4'].filter(Boolean).join(' ')}
+          className={['type-body-lg', heading && 'mt-3.5'].filter(Boolean).join(' ')}
         />
       )}
     </section>

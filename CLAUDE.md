@@ -52,8 +52,11 @@ featured cards) and `lead` (the /copy lead cover, 300×200) — always centred, 
 her or the call site. The prop takes a name, never dimensions. **Adding a `CROPS` entry is a
 Rule 2 decision** needing a written argument; extending an entry's srcset ladder for a larger use
 of the same framing is not. `grep -rn "crop=" web/src/components/` should stay a short list: the
-ledger, the /copy lead and `home/FeaturedPhotos`. The carousel had a centred 16:9 `hero` crop;
-it zoomed portraits far too much and was removed (2026-11) — the carousel fits each photo whole.
+ledger, the /copy lead, `home/FeaturedPhotos` and `home/HeroCarousel` (`smallCrop="square"`).
+The carousel had a centred 16:9 `hero` crop; it zoomed portraits far too much and was removed
+(2026-11). From `md` up the carousel fits each photo whole; **below `md` it shows a centred square
+crop** (2026-11, her call — a constant box on phones; argued in `HeroCarousel.tsx`), via
+`SanityPhoto`'s `smallCrop`, a `<picture>` so a phone fetches only the cropped file.
 
 - **A bound is not a crop.** `max-*` shrinks a photograph and keeps its ratio — a layout
   decision. A fixed `w`/`h` pair or `object-cover` selects part of it — framing, Rule 2.
@@ -62,8 +65,9 @@ it zoomed portraits far too much and was removed (2026-11) — the carousel fits
   pixels. Uncropped URLs carry width, format and quality only — no `fit`, no `rect`.
 - The cost of no hotspot lands on her: a centred crop can lose an off-centre subject; her remedy
   is a different photo. If that bites, the conversation is `hotspot` on `photo.image`.
-- `postPhoto.layout` (`wrap` / full width) is a two-value preset, not a positioning control.
-  Never add a width, percentage, alignment or anything screen-size-specific to it.
+- `postPhoto.layout` (`wrap` / `centredSmall` / `centredMedium` / `full`) is a preset list, not a
+  positioning control. The centred sizes are named, code-fixed widths (350px, `max-w-read`) — how
+  she picks a size. Never add a free width, percentage, alignment or anything screen-size-specific.
 
 ## Stack
 
@@ -272,18 +276,17 @@ required only for the grid (a `rule.custom` reading `context.document` — a hid
 validates).
 - **Carousel** (`home/HeroCarousel.tsx`, client): `homePage.carouselPhotos` (`carouselPhoto[]`:
   a photo ref plus an optional gallery ref — `featuredPhoto` without `showPeek`; her order; shown
-  and required in the Studio only for the carousel), each **uncropped**: fitted
-  whole and centred inside a fixed frame — 20:9 from `md`; below it, the tallest slide's ratio
-  capped at 4:5, so a portrait fills a phone's width (a bound — paper beside a photo narrower than
-  the frame, above and below one wider; a carousel-wide value from her photos, never per slide;
-  `sizes` is per photo, by its share of each frame's width); a 700ms opacity crossfade every 4s, no pause on hover (paused only while keyboard focus is inside), no
+  and required in the Studio only for the carousel), **below `md` a centred square crop** filling
+  a square frame; from `md` up **uncropped**: fitted
+  whole and centred inside a fixed 20:9 frame (a bound — paper beside a photo narrower than the
+  frame, above and below one wider; `sizes` is per photo, by its share of the frame's width); a 700ms opacity crossfade every 4s, no pause on hover (paused only while keyboard focus is inside), no
   autoplay under reduced motion. Slides mount when active or next, so two hero files load up
   front. `homePage.showCarouselMenu` toggles the numbered markers beneath (always shown under reduced motion, where they are the only way past slide one). `HOME_QUERY`
   dereferences `carouselPhotos` only when `heroLayout == "carousel"`; a list with no photos falls back
   to the grid. A linked slide's hover is the grid's unpeeked card exactly — the gallery-title band,
   `home/GalleryTitleBand.tsx`, shared by both so they can't drift; the link wraps the fitted
   photo, not the frame. No peek, so no gallery preview is fetched.
-- **Featured writing**: exactly 3; "Featured writing" and "All copy →" are hardcoded.
+- **Featured writing**: exactly 3; "Featured writing" and the → link to /copy (labelled "All copy" for screen readers) are hardcoded.
 - **Instagram** (`home/InstagramFeed.tsx`, async server): her six latest posts from
   `getInstagramPosts()` (`src/instagram/feed.ts`, server-only) — the Instagram Graph API via
   **Facebook Login** (`graph.facebook.com/v26.0/<IG user id>/media`, an `EAA…` token; the
@@ -334,9 +337,10 @@ fields and inserts new `menuOrder` items beside their default neighbours).
   (`items-baseline-last`), over a 1px ink rule. No social icons in the masthead (moved to the
   footer 2026-11). Menu labels are
   sentence case, not uppercased; the active item has a 2px accent underline.
-  Below `md` the menu is a full-screen drawer (`fixed inset-0`, the toggle raised
-  above it with `z-50` so it also closes it) — one panel element at every width, never
-  rendered twice. It owns every drawer effect (Escape, scroll lock, close on `md` crossing and on
+  Below `md` the menu is a bottom sheet (`fixed inset-x-0 bottom-0`, only as tall as its
+  links, sliding up over a dimmed backdrop that closes it on a tap; the toggle is raised above the
+  backdrop with `z-50` so it also closes it) — one panel element at every width, never
+  rendered twice. Closed, it stays rendered but `invisible` + `translate-y-full`, so it can slide. It owns every drawer effect (Escape, scroll lock, close on `md` crossing and on
   navigation). `MainColumn` makes `<main>` and the footer `inert` while the drawer is open.
   `SiteFooter.tsx` (server): a rule, copyright and credit, and three icon links (Instagram,
   Substack, email — `SITE.social`, `SiteSocialIcon`; above the copyright below `sm`, via

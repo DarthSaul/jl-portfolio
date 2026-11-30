@@ -20,23 +20,27 @@ type Slide = NonNullable<HOME_QUERY_RESULT>['carouselPhotos'][number]
  *
  * ## Framing — RULE 2
  *
- * One fixed frame per breakpoint — the main column's full width, its height set once for the page — so the page
- * never jumps between slides, and **no crop**. Each photograph is shown whole at its own ratio, as
- * large as fits inside the frame and centred in it: one wider than the frame spans the width with
- * paper above and below, one taller spans the height with paper either side. That is a bound, not
- * a crop (CLAUDE.md, Rule 2), so there is no `crop=` here and nothing she can lose off the edges.
+ * Two fixed frames — the main column's full width, its height set once for the page — so the page
+ * never jumps between slides.
  *
- * - **From `md` up, 20:9** — 80% of the height a 16:9 frame had (shortened 2026-11).
- * - **Below `md`, the tallest slide's own ratio, capped at 4:5** (and never wider than 20:9). A
- *   20:9 frame on a phone is ~175px tall, which left an iPhone portrait a third of the screen
- *   wide. Taking the frame from the tallest photograph means that photograph fills the width;
- *   the cap keeps a 9:16 from making the frame taller than most phone screens (it gets thin paper
- *   either side instead). The cost lands on a mixed set: its landscapes span the width with
- *   paper above and below. It is a property of the whole carousel, computed from her photos —
- *   never a per-slide setting, never a Studio field.
+ * - **From `md` up, 20:9, no crop.** Each photograph is shown whole at its own ratio, as large as
+ *   fits inside the frame and centred in it — one wider than the frame spans the width with paper
+ *   above and below, one taller spans the height with paper either side. That is a bound, not a
+ *   crop (CLAUDE.md, Rule 2). 80% of the height a 16:9 frame had (shortened 2026-11).
+ * - **Below `md`, a centred square crop** (`smallCrop="square"`, 2026-11, her call). Fitting
+ *   whole photographs into one phone frame let each slide sit at a different height and width
+ *   inside it, so the top edge jumped under the masthead rule from slide to slide. A square,
+ *   filled edge to edge, is the same box every time. Square because it cuts least from her actual
+ *   set (mostly 3:4 to 4:3 iPhone frames): ~12% on average, ~27% at worst, where 4:5 lost up to
+ *   40% of a landscape's width. It reuses the front-page cards' `square` framing rather than
+ *   adding a `CROPS` entry. The cost is hers: centred, no hotspot, so an off-centre subject can be
+ *   cut — the remedy is a different photo, or `hotspot` on `photo.image` if it bites.
+ *   `<picture>` art direction, so a phone downloads only the cropped file. It replaced a frame
+ *   taken from the tallest slide's ratio (capped at 4:5), which kept every photograph whole but
+ *   left the wide ones floating mid-frame.
  *
- * It replaced a centred 16:9 `hero` crop (2026-11), which zoomed iPhone portraits until only the
- * middle 40% of their height survived. Nothing here — no prop, no Studio field — sets a position,
+ * The fitted frame replaced a centred 16:9 `hero` crop (2026-11), which zoomed iPhone portraits
+ * until only the middle 40% of their height survived; the square below `md` is a much smaller cut. Nothing here — no prop, no Studio field — sets a position,
  * offset or zoom per photograph.
  *
  * ## Links
@@ -81,12 +85,6 @@ const INTERVAL_MS = 4000
 /** The frame's ratio from `md` up. Only the frame's — a photograph inside it keeps its own. */
 const FRAME = 20 / 9
 
-/** The tallest the phone frame may be: 4:5. Below `md` the frame is the tallest slide, up to this. */
-const PHONE_CAP = 4 / 5
-
-/** The phone frame: the tallest (narrowest-ratio) slide's ratio, no taller than 4:5, no wider than 20:9. */
-const phoneFrame = (ratios: number[]) => Math.min(FRAME, Math.max(PHONE_CAP, Math.min(...ratios)))
-
 /**
  * How much of a frame's width a photograph fills when fitted inside it: all of it for anything
  * at least as wide as the frame, proportionally less for anything taller.
@@ -96,10 +94,11 @@ const widthShare = (ratio: number, frame: number) => Math.min(1, ratio / frame)
 /**
  * The frame is the main column: at most 1256px wide (1320 shell less its 32px gutters), and the
  * screen less its gutters below that (20px a side on a phone, 32px from `md`); the photograph is
- * its share of that, which differs between the two frames. Per photograph, so a portrait is not handed a file sized for the whole frame.
+ * its share of that from `md` up, and the whole width below `md`, where it is cropped to fill
+ * the square. Per photograph, so a portrait is not handed a file sized for the whole frame.
  */
-const sizesFor = (share: number, phoneShare: number) =>
-  `(min-width: 1320px) ${Math.ceil(1256 * share)}px, (min-width: 48rem) calc((100vw - 64px) * ${share.toFixed(3)}), calc((100vw - 40px) * ${phoneShare.toFixed(3)})`
+const sizesFor = (share: number) =>
+  `(min-width: 1320px) ${Math.ceil(1256 * share)}px, (min-width: 48rem) calc((100vw - 64px) * ${share.toFixed(3)}), calc(100vw - 40px)`
 
 export function HeroCarousel({ slides, showMenu }: { slides: Slide[], showMenu: boolean }) {
   /*
@@ -140,8 +139,6 @@ export function HeroCarousel({ slides, showMenu }: { slides: Slide[], showMenu: 
 
   if (count === 0) return null
 
-  const phone = phoneFrame(photos.map(({ photo }) => photoRatio(photo)))
-
   return (
     <section
       aria-roledescription="carousel"
@@ -156,23 +153,25 @@ export function HeroCarousel({ slides, showMenu }: { slides: Slide[], showMenu: 
         full-bleed on a phone until 2026-11, which ran a full-width portrait past the page's
         margins to the screen's edges.
       */}
-      {/* `--phone-frame` is the phone's ratio (see Framing); `md` swaps in the fixed 20:9. */}
-      <div
-        className="relative aspect-(--phone-frame) overflow-hidden md:aspect-[20/9]"
-        style={{ '--phone-frame': phone } as CSSProperties}
-      >
+      {/* Square below `md`, filled by the cropped photograph; 20:9 from `md` (see Framing). */}
+      <div className="relative aspect-square overflow-hidden md:aspect-[20/9]">
         {photos.map(({ _key, photo, gallery }, index) => {
           const isActive = index === active
           const ratio = photoRatio(photo)
           const share = widthShare(ratio, FRAME)
-          const phoneShare = widthShare(ratio, phone)
-          const picture = <SanityPhoto photo={photo} sizes={sizesFor(share, phoneShare)} priority={index === 0} />
-          // Its width in each frame, as custom properties the wrapper's two width classes read.
+          const picture = (
+            <SanityPhoto
+              photo={photo}
+              sizes={sizesFor(share)}
+              priority={index === 0}
+              smallCrop="square"
+            />
+          )
+          // Its width in the `md` frame, as a custom property the wrapper's width class reads.
           const fit = {
             '--share': `${share * 100}%`,
-            '--phone-share': `${phoneShare * 100}%`,
           } as CSSProperties
-          const fitClass = 'w-(--phone-share) md:w-(--share)'
+          const fitClass = 'w-full md:w-(--share)'
           return (
             <figure
               key={_key}
@@ -185,10 +184,11 @@ export function HeroCarousel({ slides, showMenu }: { slides: Slide[], showMenu: 
               }`}
             >
               {/*
-                The fit: the wrapper takes the photograph's share of the frame's width (one share
-                per breakpoint, because the frame changes shape at `md`), and the
-                photograph's own aspect-ratio (reserved by SanityPhoto) sets the height — which by
-                construction never exceeds the frame's. The flex parent centres it both ways.
+                The fit: from `md` the wrapper takes the photograph's share of the frame's width,
+                and the photograph's own aspect-ratio (reserved by SanityPhoto) sets the height —
+                which by construction never exceeds the frame's. The flex parent centres it both
+                ways. Below `md` the wrapper is the full width and the square-cropped photograph
+                is the frame.
               */}
               {mounted.has(index) && (gallery
                 ? (
@@ -221,7 +221,7 @@ export function HeroCarousel({ slides, showMenu }: { slides: Slide[], showMenu: 
           Columns are set from the count so any number of photos shares the width evenly.
         */
         <ul
-          className="mt-4 grid gap-3 md:gap-5"
+          className="mt-3.5 grid gap-3 md:gap-5"
           style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
         >
           {photos.map(({ _key }, index) => {

@@ -58,7 +58,7 @@ export default async function FeaturedPage({ searchParams }: PageProps<'/feature
   const { title: siteTitle } = await getSiteSettings()
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8.5">
       <GalleryView
         title={doc.title}
         preset={doc.preset}

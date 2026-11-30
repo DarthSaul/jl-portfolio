@@ -43,6 +43,10 @@ import type { PhotoProjection } from '@/sanity/queries/photo'
 const CONTROL
   = 'type-body-sm-strong uppercase tracking-[0.1em] text-muted transition-colors hover:text-ink'
 
+/** An arrow at the end of the set: still in place, so the row never shifts, but inert and faded. */
+const CONTROL_DISABLED
+  = 'type-body-sm-strong uppercase tracking-[0.1em] cursor-default text-muted opacity-30'
+
 export function PhotoShowcase({
   photo,
   pending,
@@ -87,12 +91,12 @@ export function PhotoShowcase({
    * 1328px is the widest the main column gets: `--container-shell` 90rem less two 3.5rem `xl`
    * gutters. Re-derive it if the shell changes.
    *
-   * `78vh` approximates `--showcase-h` rather than restating it. `sizes` only picks a rung from a
+   * `85vh` approximates `--showcase-h` rather than restating it. `sizes` only picks a rung from a
    * five-rung ladder, so being a little out lands on the same rung nearly always — and `vh` against
    * `dvh` over-asks slightly, which is the safe direction to be wrong in.
    */
   const sizes
-    = `(min-width: 1024px) min(1328px, calc(78vh * ${ratio})), min(100vw, calc(78vh * ${ratio}))`
+    = `(min-width: 1024px) min(1328px, calc(85vh * ${ratio})), min(100vw, calc(85vh * ${ratio}))`
 
   /**
    * The keyboard.
@@ -152,7 +156,9 @@ export function PhotoShowcase({
   photoIdRef.current = photo?._id ?? null
 
   useEffect(() => {
-    frame.current?.focus()
+    // `preventScroll`: the frame is taller than the window (the 15% larger budget), and a plain
+    // focus() would scroll it into view, clipping the masthead the showcase opens beneath.
+    frame.current?.focus({ preventScroll: true })
 
     return () => {
       const id = photoIdRef.current
@@ -182,9 +188,15 @@ export function PhotoShowcase({
     }
   }, [photo, siteTitle])
 
-  const control = (href: string, label: string, replace: boolean) => (
+  const control = (
+    href: string,
+    label: string,
+    replace: boolean,
+    ariaLabel?: string,
+  ) => (
     <a
       href={href}
+      aria-label={ariaLabel}
       className={CONTROL}
       onClick={(event) => {
         if (event.defaultPrevented || isModifiedEvent(event)) return
@@ -196,6 +208,20 @@ export function PhotoShowcase({
       {label}
     </a>
   )
+
+  /**
+   * An arrow with nowhere to go. An `<a>` cannot be disabled, so it loses its `href` (which takes
+   * it out of the tab order and makes it unclickable) and states the rest in ARIA: `role="link"`
+   * keeps it the same kind of thing as its live twin, `aria-disabled` says it is dimmed.
+   */
+  const arrow = (href: string | null, glyph: string, ariaLabel: string) =>
+    href
+      ? control(href, glyph, false, ariaLabel)
+      : (
+          <a role="link" aria-disabled="true" aria-label={ariaLabel} className={CONTROL_DISABLED}>
+            {glyph}
+          </a>
+        )
 
   return (
     /*
@@ -209,7 +235,7 @@ export function PhotoShowcase({
       ref={frame}
       tabIndex={-1}
       style={{ '--ar': ratio } as CSSProperties}
-      className="showcase-frame space-y-6 outline-none"
+      className="showcase-frame space-y-5 outline-none"
     >
       {photo
         ? (
@@ -217,8 +243,7 @@ export function PhotoShowcase({
               {/*
                 `--ar` is the photograph's own shape, read from the asset; `showcase-frame` supplies
                 `--showcase-h`. Both are set on the container above rather than here, because custom
-                properties inherit and the controls below need the same width to line up with the
-                photograph. Between them the figure is at most as tall as the budget and at most as
+                properties inherit. Between them the figure is at most as tall as the budget and at most as
                 wide as the column, with the ratio intact either way. `w-full` so a photograph
                 narrower than the column still starts from the column and shrinks to fit.
               */}
@@ -226,7 +251,7 @@ export function PhotoShowcase({
                 <SanityPhoto photo={photo} sizes={sizes} priority />
 
                 {photo.caption && (
-                  <figcaption className="type-caption mt-3 text-muted">{photo.caption}</figcaption>
+                  <figcaption className="type-caption mt-2.5 text-muted">{photo.caption}</figcaption>
                 )}
               </figure>
 
@@ -235,18 +260,25 @@ export function PhotoShowcase({
                 control is a real address that can be middle-clicked, bookmarked and followed
                 without JavaScript. The arrow keys in the effect above do the same navigations.
 
-                Previous and next are absent rather than disabled when there is nowhere to go. A
-                disabled control at the end of a gallery is a promise the page cannot keep, and on
-                the index a deep-linked photograph outside the loaded set genuinely has no
-                neighbours to offer.
+                The row spans the whole column rather than the photograph's width, and sits down on
+                the footer's rule rather than under the photograph: its ends line up with the
+                rule's edges, and it reads as the page's way on rather than part of the picture.
+                `mt-auto` pins it to the bottom of the frame, whose `min-height` (`showcase-frame`
+                in `globals.css`) is the photograph's budget plus a fixed slot for the caption and
+                this row — so it lands in the same place for every photograph, captioned or not,
+                and just above the footer's rule. The arrows are glyphs alone; `aria-label` names them.
+
+                At either end of the set the arrow stays, disabled and faded, so the row keeps its
+                shape and the visitor can see they have reached the end. On the index a
+                deep-linked photograph outside the loaded set shows both disabled.
               */}
               <nav
                 aria-label="Photo"
-                className="mx-auto flex max-w-[calc(var(--showcase-h)*var(--ar))] items-center justify-between gap-4"
+                className="mt-auto flex items-center justify-between gap-4"
               >
-                {previousHref ? control(previousHref, '← Previous', false) : <span />}
+                {arrow(previousHref, '←', 'Previous photo')}
                 {control(closeHref, 'Close', true)}
-                {nextHref ? control(nextHref, 'Next →', false) : <span />}
+                {arrow(nextHref, '→', 'Next photo')}
               </nav>
             </>
           )
@@ -262,7 +294,7 @@ export function PhotoShowcase({
               out, nothing is claimed. The page keeps its heading and filter row either way, so the
               waiting state is a gap rather than a blank screen.
             */
-            <div className="max-w-read space-y-4">
+            <div className="max-w-read space-y-3.5">
               <p className="type-body-lg text-muted">
                 That photo is not here — it may have been removed.
               </p>

@@ -31,7 +31,7 @@ const SIZES = '(min-width: 768px) 750px, 92vw'
 
 export function GalleryStack({ photos, renderPhoto }: GalleryPresetProps) {
   return (
-    <ul className="max-w-read space-y-16">
+    <ul className="max-w-read space-y-13.5">
       {photos.map((photo, index) => (
         <li key={photo._id}>
           <figure>
@@ -44,7 +44,7 @@ export function GalleryStack({ photos, renderPhoto }: GalleryPresetProps) {
               : <SanityPhoto photo={photo} sizes={SIZES} />}
 
             {photo.caption && (
-              <figcaption className="type-caption mt-3 text-muted">{photo.caption}</figcaption>
+              <figcaption className="type-caption mt-2.5 text-muted">{photo.caption}</figcaption>
             )}
           </figure>
         </li>

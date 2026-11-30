@@ -41,7 +41,7 @@ export async function InstagramFeed() {
 
   return (
     <section aria-labelledby="instagram-heading">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-3.5">
+      <div className="mb-4.25 flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-3">
         <div className="flex items-center gap-3">
           <SiteSocialIcon name="instagram" className="size-6 text-ink" />
           <h2 id="instagram-heading" className="type-display-md text-ink">

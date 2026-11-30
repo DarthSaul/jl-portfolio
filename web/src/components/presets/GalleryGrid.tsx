@@ -137,7 +137,7 @@ export function GalleryGrid({
               reads twice as long for no gain.
             */}
             {photo.caption && (
-              <figcaption className="type-caption mt-2 text-muted">{photo.caption}</figcaption>
+              <figcaption className="type-caption mt-1.75 text-muted">{photo.caption}</figcaption>
             )}
           </figure>
         </li>

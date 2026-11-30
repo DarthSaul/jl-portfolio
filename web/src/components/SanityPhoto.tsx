@@ -1,3 +1,6 @@
+import type { CSSProperties } from 'react'
+
+import { photoRatio } from '@/lib/photo'
 import type { PhotoProjection } from '@/sanity/queries/photo'
 
 /**
@@ -68,17 +71,20 @@ import type { PhotoProjection } from '@/sanity/queries/photo'
  *    ~440px on a desktop). One ladder serves both — `sizes` picks the rung, so the ledger still
  *    takes the small ones and the front page the large. It tops out at 1200, a 3x phone at half
  *    width. Adding a rung per call site is how one ladder becomes several; extending the top for
- *    a larger use of the same framing is not.
+ *    a larger use of the same framing is not. A third use since 2026-11: the front-page carousel
+ *    below `md` (`smallCrop`), up to the column's full width on a small tablet — hence the 1800
+ *    and 2200 rungs, a 3x screen at ~600–730px.
  *  - **`lead`** — the cover of the lead story on /copy, 300×200 in its column. The ladder runs
  *    well past 300 because this is the one crop that goes full-width on a phone, where `sizes`
  *    resolves to 100vw and a 3x device wants ~1300px.
  */
 const CROPS = {
-  square: { w: 1, h: 1, widths: [80, 128, 160, 256, 384, 640, 900, 1200], fallback: 384 },
+  square: { w: 1, h: 1, widths: [80, 128, 160, 256, 384, 640, 900, 1200, 1800, 2200], fallback: 384 },
   lead: { w: 3, h: 2, widths: [300, 450, 600, 900, 1200, 1400], fallback: 600 },
 } as const
 
 type CropName = keyof typeof CROPS
+type Crop = (typeof CROPS)[CropName]
 
 /**
  * Candidate widths, in CSS pixels, for an uncropped photograph. Wide enough for a 2x phone and a
@@ -95,10 +101,22 @@ type Props = {
   priority?: boolean
   /** A named framing from `CROPS`. Omit for a photograph at reading size. */
   crop?: CropName
+  /**
+   * A named framing from `CROPS` for **below `md` only**; from `md` up the photograph keeps its own
+   * shape. Art direction, so it renders a `<picture>`: the browser fetches the cropped file on a
+   * small screen and the uncropped one above it, never both. The breakpoint is fixed here rather
+   * than passed, for the same reason `crop` takes a name — a caller chooses a framing, never a
+   * screen size. One call site: the front-page carousel (see `HeroCarousel`). Not with `crop`.
+   */
+  smallCrop?: CropName
 }
 
-export function SanityPhoto({ photo, sizes = '100vw', priority, crop: cropName }: Props) {
-  const crop = cropName ? CROPS[cropName] : null
+/** `md`, Tailwind's 48rem: where `smallCrop` stops applying. Matches the `md:` classes below. */
+const SMALL_MAX = '(min-width: 48rem)'
+
+export function SanityPhoto({ photo, sizes = '100vw', priority, crop: cropName, smallCrop }: Props) {
+  // The `<img>` carries the small-screen framing; a `<source>` from `md` carries the full shape.
+  const crop = (cropName ?? smallCrop) ? CROPS[(cropName ?? smallCrop)!] : null
 
   /**
    * `auto=format` negotiates AVIF/WebP per browser and is on either path.
@@ -114,7 +132,7 @@ export function SanityPhoto({ photo, sizes = '100vw', priority, crop: cropName }
    * is stated rather than left to default because it is the whole safety property — the asset has
    * no hotspot, so "centred" is the only framing anything here can honestly promise.
    */
-  const at = (w: number) => {
+  const at = (w: number, crop: Crop | null) => {
     if (!crop) return `${photo.asset.url}?w=${w}&auto=format&q=75`
     const h = Math.round((w * crop.h) / crop.w)
     return `${photo.asset.url}?w=${w}&h=${h}&fit=crop&crop=center&auto=format&q=75`
@@ -127,7 +145,7 @@ export function SanityPhoto({ photo, sizes = '100vw', priority, crop: cropName }
    * panorama holds a 1500px-wide 3:2 crop and no more, and a 3000×2000 photo has no 2500px
    * square in it.
    */
-  const natural = (() => {
+  const natural = (crop: Crop | null) => {
     const { width, height } = photo.asset
     if (crop) {
       // Floored, because the ratio divides: a 3000×1001 asset bounds a 3:2 crop at 1501.5. That
@@ -139,23 +157,25 @@ export function SanityPhoto({ photo, sizes = '100vw', priority, crop: cropName }
       return Number.isFinite(limit) ? limit : crop.widths[crop.widths.length - 1]!
     }
     return width ?? WIDTHS[WIDTHS.length - 1]!
-  })()
+  }
 
-  const srcSet = (() => {
+  const srcSetFor = (crop: Crop | null) => {
+    const top = natural(crop)
     if (crop) {
       // Capped at the ladder's top as well as the source's, so a 4000px original is not offered
       // as a 4000px thumbnail to a browser willing to take it.
-      const max = Math.min(natural, crop.widths[crop.widths.length - 1]!)
+      const max = Math.min(top, crop.widths[crop.widths.length - 1]!)
       const widths = crop.widths.filter(w => w <= max)
-      return (widths.length ? widths : [max]).map(w => `${at(w)} ${w}w`).join(', ')
+      return (widths.length ? widths : [max]).map(w => `${at(w, crop)} ${w}w`).join(', ')
     }
 
-    const widths = WIDTHS.filter(w => w < natural)
+    const widths = WIDTHS.filter(w => w < top)
     // The asset's own width is always the last entry, so the largest offer is the real file
     // rather than an upscale of it.
-    widths.push(natural)
-    return widths.map(w => `${at(w)} ${w}w`).join(', ')
-  })()
+    widths.push(top)
+    return widths.map(w => `${at(w, crop)} ${w}w`).join(', ')
+  }
+  const srcSet = srcSetFor(crop)
 
   /**
    * The fallback `src`, sized for the shape being rendered rather than one figure for both.
@@ -166,7 +186,7 @@ export function SanityPhoto({ photo, sizes = '100vw', priority, crop: cropName }
    * which left the one request a browser makes when it ignores `srcSet` as the only one able to
    * ask for an upscale.
    */
-  const fallbackWidth = Math.min(natural, crop ? crop.fallback : 1200)
+  const fallbackWidth = Math.min(natural(crop), crop ? crop.fallback : 1200)
 
   /**
    * The box, reserved before any bytes arrive.
@@ -178,11 +198,10 @@ export function SanityPhoto({ photo, sizes = '100vw', priority, crop: cropName }
    * and never backfills it. Every asset uploaded through this Studio has it; an import that
    * bypassed the Studio might not, and that photo gets no reservation rather than a wrong one.
    */
-  const aspectRatio = crop
-    ? `${crop.w} / ${crop.h}`
-    : photo.asset.width && photo.asset.height
-      ? `${photo.asset.width} / ${photo.asset.height}`
-      : undefined
+  const ownRatio = photo.asset.width && photo.asset.height
+    ? `${photo.asset.width} / ${photo.asset.height}`
+    : undefined
+  const aspectRatio = crop ? `${crop.w} / ${crop.h}` : ownRatio
 
   /**
    * The low-quality placeholder, painted as the img's own background.
@@ -193,27 +212,50 @@ export function SanityPhoto({ photo, sizes = '100vw', priority, crop: cropName }
    */
   const backgroundImage = photo.asset.lqip ? `url(${photo.asset.lqip})` : undefined
 
-  return (
-    /*
-      `object-cover` agrees with the CDN crop rather than doing the cropping: both are centred and
-      both use the same ratio, so it only matters in the moment before the right srcset candidate
-      lands. Remove it and a sub-pixel rounding difference between the reserved box and the
-      returned file shows as a hairline of background.
+  /*
+    `object-cover` agrees with the CDN crop rather than doing the cropping: both are centred and
+    both use the same ratio, so it only matters in the moment before the right srcset candidate
+    lands. Remove it and a sub-pixel rounding difference between the reserved box and the
+    returned file shows as a hairline of background.
 
-      `fetchPriority` is camelCase in React and lowercase in the DOM; React maps it. Vue needed
-      the lowercase spelling — one of the few places the two genuinely differ.
-    */
+    `fetchPriority` is camelCase in React and lowercase in the DOM; React maps it. Vue needed
+    the lowercase spelling — one of the few places the two genuinely differ.
+  */
+  const img = (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={at(fallbackWidth)}
+      src={at(fallbackWidth, crop)}
       srcSet={srcSet}
       sizes={sizes}
       alt={photo.alt}
-      style={{ aspectRatio, backgroundImage }}
+      style={smallCrop
+        // Two boxes, one per side of `md`, read by the classes below rather than set inline. The
+        // `md` box is `photoRatio`, the same figure the caller sizes its slot with — including its
+        // 1.5 fallback for an asset without dimensions, so box and slot never disagree.
+        ? { '--crop-ar': aspectRatio, '--own-ar': photoRatio(photo), backgroundImage } as CSSProperties
+        : { aspectRatio, backgroundImage }}
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : undefined}
       decoding="async"
-      className={`block w-full bg-canvas-soft bg-cover bg-center${crop ? ' h-full object-cover' : ''}`}
+      className={`block w-full bg-canvas-soft bg-cover bg-center${
+        smallCrop
+          ? ' aspect-(--crop-ar) object-cover md:aspect-(--own-ar)'
+          : crop ? ' h-full object-cover' : ''
+      }`}
     />
+  )
+
+  if (!smallCrop) return img
+
+  /*
+    From `md` the `<source>` wins and the browser takes the uncropped ladder; below it the
+    `<img>`'s own cropped `srcset`. `<picture>` is `display: contents` so the `<img>` is still the
+    box its parent lays out, exactly as without it.
+  */
+  return (
+    <picture className="contents">
+      <source media={SMALL_MAX} srcSet={srcSetFor(null)} sizes={sizes} />
+      {img}
+    </picture>
   )
 }

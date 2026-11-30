@@ -50,7 +50,7 @@ export type PhotoReference = {
 export type PostPhoto = {
   _type: "postPhoto";
   photo: PhotoReference;
-  layout?: "wrap" | "full";
+  layout?: "wrap" | "centredSmall" | "centredMedium" | "full";
 };
 
 export type Link = {
@@ -554,7 +554,7 @@ export type ABOUT_QUERY_RESULT = {
             height: number | null;
           };
         };
-        layout?: "full" | "wrap";
+        layout?: "centredMedium" | "centredSmall" | "full" | "wrap";
       }
   >;
 } | null;
@@ -994,7 +994,7 @@ export type POST_QUERY_RESULT = {
             height: number | null;
           };
         };
-        layout?: "full" | "wrap";
+        layout?: "centredMedium" | "centredSmall" | "full" | "wrap";
       }
   >;
 } | null;

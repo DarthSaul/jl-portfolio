@@ -211,7 +211,11 @@ export function SiteHeader({ nav, title, titleSize, byline }: {
           */}
           <div
             aria-hidden="true"
-            onClick={close}
+            onClick={() => {
+              close()
+              // As Escape does: the link that had focus is about to turn invisible.
+              toggleBtn.current?.focus()
+            }}
             className={`fixed inset-0 z-40 bg-ink/40 transition-opacity duration-300 motion-reduce:transition-none md:hidden ${
               isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
             }`}

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 
+import { photoRatio } from '@/lib/photo'
 import type { PhotoProjection } from '@/sanity/queries/photo'
 
 /**
@@ -228,8 +229,10 @@ export function SanityPhoto({ photo, sizes = '100vw', priority, crop: cropName, 
       sizes={sizes}
       alt={photo.alt}
       style={smallCrop
-        // Two boxes, one per side of `md`, read by the classes below rather than set inline.
-        ? { '--crop-ar': aspectRatio, '--own-ar': ownRatio ?? aspectRatio, backgroundImage } as CSSProperties
+        // Two boxes, one per side of `md`, read by the classes below rather than set inline. The
+        // `md` box is `photoRatio`, the same figure the caller sizes its slot with — including its
+        // 1.5 fallback for an asset without dimensions, so box and slot never disagree.
+        ? { '--crop-ar': aspectRatio, '--own-ar': photoRatio(photo), backgroundImage } as CSSProperties
         : { aspectRatio, backgroundImage }}
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : undefined}

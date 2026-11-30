@@ -62,8 +62,9 @@ it zoomed portraits far too much and was removed (2026-11) — the carousel fits
   pixels. Uncropped URLs carry width, format and quality only — no `fit`, no `rect`.
 - The cost of no hotspot lands on her: a centred crop can lose an off-centre subject; her remedy
   is a different photo. If that bites, the conversation is `hotspot` on `photo.image`.
-- `postPhoto.layout` (`wrap` / full width) is a two-value preset, not a positioning control.
-  Never add a width, percentage, alignment or anything screen-size-specific to it.
+- `postPhoto.layout` (`wrap` / `centredSmall` / `centredMedium` / `full`) is a preset list, not a
+  positioning control. The centred sizes are named, code-fixed widths (350px, `max-w-read`) — how
+  she picks a size. Never add a free width, percentage, alignment or anything screen-size-specific.
 
 ## Stack
 
@@ -283,7 +284,7 @@ validates).
   to the grid. A linked slide's hover is the grid's unpeeked card exactly — the gallery-title band,
   `home/GalleryTitleBand.tsx`, shared by both so they can't drift; the link wraps the fitted
   photo, not the frame. No peek, so no gallery preview is fetched.
-- **Featured writing**: exactly 3; "Featured writing" and "All copy →" are hardcoded.
+- **Featured writing**: exactly 3; "Featured writing" and the → link to /copy (labelled "All copy" for screen readers) are hardcoded.
 - **Instagram** (`home/InstagramFeed.tsx`, async server): her six latest posts from
   `getInstagramPosts()` (`src/instagram/feed.ts`, server-only) — the Instagram Graph API via
   **Facebook Login** (`graph.facebook.com/v26.0/<IG user id>/media`, an `EAA…` token; the

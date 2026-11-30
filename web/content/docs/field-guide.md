@@ -146,7 +146,7 @@ An essay published on your own site. The fields:
 - **One-line summary** — recommended; it's what tells someone whether to open the piece.
 - **Cover photo** — optional; shown beside the post in lists. A landscape (wide) photo works best — tall ones get cropped from the centre.
 - **Date published** — the Copy page lists newest first, so this decides the order.
-- **The writing** — the piece itself. You have paragraphs, a subheading style, a quote style, bold, italics, and links. To put a photo between paragraphs, use the **Insert** button and pick one of your photos, then choose how it sits: _Wrapped_ (text flows around it) or _Full width_. The photo's caption comes from the photo itself — fix it there and it's fixed everywhere.
+- **The writing** — the piece itself. You have paragraphs, a subheading style, a quote style, bold, italics, and links. To put a photo between paragraphs, use the **Insert** button and pick one of your photos, then choose how it sits: _Wrapped_ (text flows around it), _Centred, small_ or _Centred, medium_ (on its own in the middle, text above and below), or _Full width_. The photo's caption comes from the photo itself — fix it there and it's fixed everywhere.
 
 ### Copy links — writing that lives elsewhere
 

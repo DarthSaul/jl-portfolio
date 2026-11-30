@@ -5,12 +5,18 @@ import {defineField, defineType} from 'sanity'
  * How a photograph sits in a body of text. RULE 2's fixed list, applied to one photograph
  * rather than to a gallery.
  *
- * Two values, each with a component in `BodyPhoto.vue` that guarantees the result works at
- * every width. Adding a third is the same two changes a layout preset always takes — a value
- * here and a branch there, together — and a value with no branch must be impossible.
+ * Each value has a branch in `web/src/components/BodyPhoto.tsx` that guarantees the result works
+ * at every width. Adding one is the same two changes a layout preset always takes — a value here
+ * and a branch there, together — and a value with no branch is a typecheck failure there.
+ *
+ * The two centred values are her choice of size *as presets*: named sizes the code fixes (the
+ * wrapped photo's 350px, the 750px reading measure), never a number she types. She asked for a
+ * width control (2026-11); this is the Rule 2 shape of it.
  */
 export const BODY_PHOTO_LAYOUTS = [
   {title: 'Wrapped by the text', value: 'wrap'},
+  {title: 'Centred, small', value: 'centredSmall'},
+  {title: 'Centred, medium', value: 'centredMedium'},
   {title: 'Full width', value: 'full'},
 ]
 
@@ -40,7 +46,7 @@ export const BODY_PHOTO_LAYOUTS = [
  * "presets are Vue components that guarantee the result works at every width. They are the
  * product, not a limitation of it."
  *
- * `layout` is the second thing. It is a fixed list of two, it carries no numbers, both values
+ * `layout` is the second thing. It is a fixed list, it carries no numbers, both values
  * render through components that are responsive on their own terms, and a value outside the
  * list is impossible. What it replaced was not restraint but a guess: every photograph was
  * floated at 350px whether or not the photograph suited it, and a panorama in a 350px column
@@ -49,7 +55,7 @@ export const BODY_PHOTO_LAYOUTS = [
  *
  * What must still never appear here: a width, a percentage, an alignment ("left"/"right" —
  * the side a wrapped photo takes is a consequence of document order, computed in
- * `ProseBody.vue`), a caption override, or anything that only makes sense at one screen size.
+ * `ProseBody.tsx`), a caption override, or anything that only makes sense at one screen size.
  */
 export default defineType({
   name: 'postPhoto',
@@ -77,14 +83,15 @@ export default defineType({
       title: 'How it sits',
       type: 'string',
       description:
-        'Wrapped: the photo takes half the column and the writing flows around it, ' +
-        'alternating sides down the page. Full width: the photo takes the whole column with ' +
-        'the writing above and below. Wide photos usually want full width.',
+        'Wrapped: the photo sits to one side and the writing flows around it, alternating ' +
+        'sides down the page. Centred: the photo sits on its own in the middle, with the ' +
+        'writing above and below — small or medium. Full width: the photo takes the whole ' +
+        'column. Wide photos usually want full width.',
       options: {list: BODY_PHOTO_LAYOUTS, layout: 'radio'},
       initialValue: 'wrap',
       // Deliberately not `required()`. Every photograph already inside a body predates this
       // field and has no value, and requiring one would mark her existing posts invalid for a
-      // choice she never got to make. `BodyPhoto.vue` reads a missing value as 'wrap', which
+      // choice she never got to make. `BodyPhoto.tsx` reads a missing value as 'wrap', which
       // is what those photographs already do — so nothing moves until she says so.
     }),
   ],

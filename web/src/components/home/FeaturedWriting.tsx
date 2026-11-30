@@ -57,8 +57,8 @@ export function FeaturedWriting({ items }: { items: Home['featuredWriting'] }) {
         <h2 id="featured-writing-heading" className="type-display-md text-ink">
           Featured writing
         </h2>
-        <Link href="/copy" className="type-body-sm-strong text-ink transition-colors hover:text-accent">
-          All copy →
+        <Link href="/copy" aria-label="All copy" className="type-body-sm-strong text-ink transition-colors hover:text-accent">
+          <span aria-hidden="true">→</span>
         </Link>
       </div>
 

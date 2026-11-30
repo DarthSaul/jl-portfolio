@@ -43,6 +43,10 @@ import type { PhotoProjection } from '@/sanity/queries/photo'
 const CONTROL
   = 'type-body-sm-strong uppercase tracking-[0.1em] text-muted transition-colors hover:text-ink'
 
+/** An arrow at the end of the set: still in place, so the row never shifts, but inert and faded. */
+const CONTROL_DISABLED
+  = 'type-body-sm-strong uppercase tracking-[0.1em] cursor-default text-muted opacity-30'
+
 export function PhotoShowcase({
   photo,
   pending,
@@ -182,9 +186,15 @@ export function PhotoShowcase({
     }
   }, [photo, siteTitle])
 
-  const control = (href: string, label: string, replace: boolean) => (
+  const control = (
+    href: string,
+    label: string,
+    replace: boolean,
+    ariaLabel?: string,
+  ) => (
     <a
       href={href}
+      aria-label={ariaLabel}
       className={CONTROL}
       onClick={(event) => {
         if (event.defaultPrevented || isModifiedEvent(event)) return
@@ -196,6 +206,20 @@ export function PhotoShowcase({
       {label}
     </a>
   )
+
+  /**
+   * An arrow with nowhere to go. An `<a>` cannot be disabled, so it loses its `href` (which takes
+   * it out of the tab order and makes it unclickable) and states the rest in ARIA: `role="link"`
+   * keeps it the same kind of thing as its live twin, `aria-disabled` says it is dimmed.
+   */
+  const arrow = (href: string | null, glyph: string, ariaLabel: string) =>
+    href
+      ? control(href, glyph, false, ariaLabel)
+      : (
+          <a role="link" aria-disabled="true" aria-label={ariaLabel} className={CONTROL_DISABLED}>
+            {glyph}
+          </a>
+        )
 
   return (
     /*
@@ -217,8 +241,7 @@ export function PhotoShowcase({
               {/*
                 `--ar` is the photograph's own shape, read from the asset; `showcase-frame` supplies
                 `--showcase-h`. Both are set on the container above rather than here, because custom
-                properties inherit and the controls below need the same width to line up with the
-                photograph. Between them the figure is at most as tall as the budget and at most as
+                properties inherit. Between them the figure is at most as tall as the budget and at most as
                 wide as the column, with the ratio intact either way. `w-full` so a photograph
                 narrower than the column still starts from the column and shrinks to fit.
               */}
@@ -235,18 +258,18 @@ export function PhotoShowcase({
                 control is a real address that can be middle-clicked, bookmarked and followed
                 without JavaScript. The arrow keys in the effect above do the same navigations.
 
-                Previous and next are absent rather than disabled when there is nowhere to go. A
-                disabled control at the end of a gallery is a promise the page cannot keep, and on
-                the index a deep-linked photograph outside the loaded set genuinely has no
-                neighbours to offer.
+                The row spans the whole column rather than the photograph's width, so its ends sit
+                on the edges of the footer's rule below rather than wandering with each photo's
+                shape. The arrows are glyphs alone; `aria-label` gives them their names.
+
+                At either end of the set the arrow stays, disabled and faded, so the row keeps its
+                shape and the visitor can see they have reached the end. On the index a
+                deep-linked photograph outside the loaded set shows both disabled.
               */}
-              <nav
-                aria-label="Photo"
-                className="mx-auto flex max-w-[calc(var(--showcase-h)*var(--ar))] items-center justify-between gap-4"
-              >
-                {previousHref ? control(previousHref, '← Previous', false) : <span />}
+              <nav aria-label="Photo" className="flex items-center justify-between gap-4">
+                {arrow(previousHref, '←', 'Previous photo')}
                 {control(closeHref, 'Close', true)}
-                {nextHref ? control(nextHref, 'Next →', false) : <span />}
+                {arrow(nextHref, '→', 'Next photo')}
               </nav>
             </>
           )

@@ -278,7 +278,7 @@ export function AllShotsView({
         that opened it cannot be found — a deep link, most often.
       */}
       <header className="space-y-6">
-        <h2 tabIndex={-1} className="type-display-lg text-ink outline-none">
+        <h2 tabIndex={-1} className="type-display-md text-ink outline-none">
           All Shots
         </h2>
 

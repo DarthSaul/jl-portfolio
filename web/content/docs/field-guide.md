@@ -23,7 +23,7 @@ Three things worth knowing before anything else:
 
 **Nothing is public until you press Publish.** Everything you type is saved automatically as a draft only you can see. The site changes only when you press the blue Publish button.
 
-**Changes take about a minute to appear.** After you publish, the site catches up within sixty seconds or so. If you don't see your change, wait a moment and refresh the page.
+**Changes take a few minutes to appear.** After you publish, the site catches up within five minutes or so. If you don't see your change, wait a few minutes and refresh the page.
 
 ![Screenshot: the Studio home screen after signing in, with the sidebar visible](/docs/studio-home.png)
 
@@ -216,7 +216,7 @@ A gallery that's in the gallery order can't be deleted until you remove it from 
 
 ## 9. When something looks off
 
-**"I published but the site hasn't changed."** The site takes up to a minute to catch up. Wait, then refresh. If you're staring at it on your phone, close the tab and reopen it.
+**"I published but the site hasn't changed."** The site takes up to five minutes to catch up. Wait, then refresh. If you're staring at it on your phone, close the tab and reopen it.
 
 **"Publish is greyed out."** A required field is empty somewhere — look for the red marker. Amber markers don't block anything.
 

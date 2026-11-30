@@ -3,9 +3,8 @@ import { cache } from 'react'
 
 import { AllShotsView } from '@/components/shots/AllShotsView'
 import { readPhotoId, readTags } from '@/lib/showcase'
-import { orThrow, sanityFetch } from '@/sanity/fetch'
-import { ALL_SHOTS_QUERY, PAGE_SIZE } from '@/sanity/queries/allShots'
-import { PHOTO_BY_ID_QUERY } from '@/sanity/queries/photo'
+import { orThrow } from '@/sanity/fetch'
+import { firstPage, photoById, readIndex } from '@/sanity/photoIndex'
 import { getSiteSettings } from '@/sanity/siteSettings'
 
 /**
@@ -20,22 +19,15 @@ import { getSiteSettings } from '@/sanity/siteSettings'
  * first paint a real server render — the filtered, paged page arrives as HTML — while the parts
  * that genuinely need a browser stay in the browser.
  *
- * Dynamic, because it reads `searchParams`. The Sanity reads are still cached: `sanityFetch`
- * carries `next: { revalidate }`, so a request costs a React render over a Data Cache hit.
+ * Dynamic, because it reads `searchParams`. The Sanity read is still cached, and it is **one**
+ * read whatever the address: `readIndex` fetches the whole visible index with no parameters, and
+ * the filter, the first page and the deep link are all taken from it in memory. See
+ * `sanity/photoIndex.ts` for why — a crawler walking the tag combinations used to make every
+ * address a separate Sanity request.
  */
 
-/**
- * `cache()` so `generateMetadata` and the render share one read of each query.
- *
- * It matters most for the by-id lookup, which would otherwise run twice for every deep link.
- */
-const index = cache(async (filterTags: string[]) =>
-  orThrow(await sanityFetch(ALL_SHOTS_QUERY, { filterTags, offset: 0, end: PAGE_SIZE })),
-)
-
-const photoById = cache(async (photoId: string) =>
-  (await sanityFetch(PHOTO_BY_ID_QUERY, { photoId })).data,
-)
+/** The whole index, unwrapped. `readIndex` is already `cache()`d, so this costs one read per render. */
+const index = cache(async () => orThrow(await readIndex()))
 
 export async function generateMetadata({
   searchParams,
@@ -44,7 +36,7 @@ export async function generateMetadata({
   const tags = readTags(query.tag)
   const photoId = readPhotoId(query.photo)
 
-  const photo = photoId ? await photoById(photoId) : null
+  const photo = photoId ? photoById(await index(), photoId) : null
 
   return {
     // A showcased photograph titles the page, so a shared link says what it is. `caption || alt` is
@@ -64,19 +56,18 @@ export default async function AllShotsPage({ searchParams }: PageProps<'/gallery
   const tags = readTags(query.tag)
   const photoId = readPhotoId(query.photo)
 
-  const data = index(tags)
-  const first = await data
+  const all = await index()
+  const first = firstPage(all, tags)
 
   /**
    * The deep-link fallback, and the guard is the point of it.
    *
-   * `photoId && !inFirstPage` is the exact analogue of the Nuxt version's `immediate` flag: a hard
-   * load of `?photo=<id>` resolves the photograph on the server so a shared link paints it in the
-   * HTML, and an ordinary load makes no second request at all. Reading the first page to decide is
-   * what keeps an id that *is* among the first 24 free.
+   * A hard load of `?photo=<id>` resolves the photograph on the server so a shared link paints it
+   * in the HTML. It is a lookup in the index already in memory, so it costs no request; the guard
+   * only keeps a photograph that is already in the first page from being sent twice.
    */
   const inFirstPage = photoId ? first.photos.find(photo => photo._id === photoId) ?? null : null
-  const deepLinked = photoId && !inFirstPage ? await photoById(photoId) : null
+  const deepLinked = photoId && !inFirstPage ? photoById(all, photoId) : null
   const { title: siteTitle } = await getSiteSettings()
 
   return (

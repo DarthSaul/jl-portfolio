@@ -1,5 +1,4 @@
-import { sanityFetch } from '@/sanity/fetch'
-import { PHOTO_BY_ID_QUERY } from '@/sanity/queries/photo'
+import { photoById, readIndex } from '@/sanity/photoIndex'
 
 /**
  * One photograph by id, for a showcase opened on `/gallery/all` past the first page.
@@ -8,9 +7,9 @@ import { PHOTO_BY_ID_QUERY } from '@/sanity/queries/photo'
  * `find`. The index pages, so a link someone shared can name a photograph nobody on this device has
  * scrolled to, and a client-side open of one already appended still needs nothing.
  *
- * `PHOTO_BY_ID_QUERY` restates `excludeFromIndex != true`, deliberately: the flag is a rule about
- * the index, and this is how a photograph is reached *through* the index, so ignoring it here would
- * be a hole in the flag rather than an exception to it.
+ * Looked up in the same parameterless index read as the page (`sanity/photoIndex.ts`), so every id
+ * shares one Data Cache entry rather than costing a Sanity request each, and a photograph hidden
+ * from the index is not in that list to be found: the hide flags hold here by construction.
  *
  * `null` on both "not found" and "the request failed", for the same reason the paging handler
  * answers `[]`: the showcase renders a message and a way back, never an error screen. See
@@ -22,7 +21,7 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(_request: Request, { params }: RouteContext<'/api/photos/[id]'>) {
   const { id } = await params
-  const { data } = await sanityFetch(PHOTO_BY_ID_QUERY, { photoId: id })
+  const { data } = await readIndex()
 
-  return Response.json(data ?? null)
+  return Response.json(data ? photoById(data, id) : null)
 }

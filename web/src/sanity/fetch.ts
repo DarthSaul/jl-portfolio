@@ -9,12 +9,22 @@ import { SanityUnreachableError } from './errors'
  * How stale a page may be, in seconds. One number, applied at the fetch layer rather than per
  * route, so every read is cached the same way whether or not its route is prerendered.
  *
- * Sixty seconds is CLAUDE.md's "start with the simple version": she publishes in the Studio and
- * the change appears within a minute, with no build to know about or wait for. The alternative —
- * a Sanity webhook doing on-demand revalidation — is a secret, an endpoint and a hook to
- * configure, and remains the answer only if a minute turns out to feel wrong to her.
+ * Five minutes: she publishes in the Studio and the change appears within five minutes, with no
+ * build to know about or wait for.
+ *
+ * It was sixty seconds until 2026-11. The number also sets what the site costs Sanity: each
+ * cached read is normally refetched once per window, however many requests arrive, so a crawler
+ * walking every page continuously costs roughly (distinct reads × windows per month). That's an
+ * estimate, not a ceiling, because Next.js can evict a cache entry before its window ends. At a
+ * minute the estimate sat above the Free plan's million API CDN requests a month; at five it is a
+ * fraction of it. The other half of that fix is `INDEX_QUERY` taking no parameters, so the
+ * count of distinct reads stays small — see `sanity/photoIndex.ts`.
+ *
+ * If five minutes feels wrong to her, the answer is a Sanity webhook doing on-demand revalidation
+ * (a secret, an endpoint and a hook to configure), which would allow a much longer window here
+ * and near-instant edits at once. Shortening this number again brings the cost back.
  */
-export const REVALIDATE = 60
+export const REVALIDATE = 300
 
 export type SanityResult<Q extends string> =
   | { data: ClientReturn<Q, unknown>, error: null }

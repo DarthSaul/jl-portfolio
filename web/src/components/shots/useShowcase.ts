@@ -23,7 +23,7 @@ import type { PhotoProjection } from '@/sanity/queries/photo'
  *
  * Both `/gallery/*` routes are dynamic — they read `searchParams` on the server so a deep link
  * renders the photograph as the page. That makes a `<Link>` to `?photo=X` a **real navigation**:
- * the RSC payload is refetched and the whole first page of `ALL_SHOTS_QUERY` re-runs, on every
+ * the RSC payload is refetched and the whole first page is re-rendered and re-sent, on every
  * open *and* every close. On a ~200 kB LQIP payload that is the exact cost the paging exists to
  * avoid, paid on a UI gesture.
  *

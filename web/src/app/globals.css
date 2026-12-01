@@ -391,7 +391,7 @@
   font-weight: 400;
 }
 
-/* "Read more →", "All copy →", the Follow button. */
+/* "Read more →", "More →", the Follow button. */
 @utility type-body-sm-strong {
   font-family: var(--font-sans);
   font-size: 0.875rem;

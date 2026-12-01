@@ -57,8 +57,11 @@ export function FeaturedWriting({ items }: { items: Home['featuredWriting'] }) {
         <h2 id="featured-writing-heading" className="type-display-md text-ink">
           Featured writing
         </h2>
-        <Link href="/copy" aria-label="All copy" className="type-body-sm-strong text-ink transition-colors hover:text-accent">
-          <span aria-hidden="true">→</span>
+        {/* "More" alone is vague out of context; the hidden " copy" makes the accessible name
+            "More copy" while keeping the visible word inside it (an aria-label replacing visible
+            text would break voice control's "click More"). */}
+        <Link href="/copy" className="type-body-sm-strong text-ink transition-colors hover:text-accent">
+          More<span className="sr-only"> copy</span> <span aria-hidden="true">→</span>
         </Link>
       </div>
 

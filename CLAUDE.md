@@ -286,7 +286,7 @@ validates).
   to the grid. A linked slide's hover is the grid's unpeeked card exactly — the gallery-title band,
   `home/GalleryTitleBand.tsx`, shared by both so they can't drift; the link wraps the fitted
   photo, not the frame. No peek, so no gallery preview is fetched.
-- **Featured writing**: exactly 3; "Featured writing" and the → link to /copy (labelled "All copy" for screen readers) are hardcoded.
+- **Featured writing**: exactly 3; "Featured writing" and the "More →" link to /copy ("More copy" to screen readers) are hardcoded.
 - **Instagram** (`home/InstagramFeed.tsx`, async server): her six latest posts from
   `getInstagramPosts()` (`src/instagram/feed.ts`, server-only) — the Instagram Graph API via
   **Facebook Login** (`graph.facebook.com/v26.0/<IG user id>/media`, an `EAA…` token; the

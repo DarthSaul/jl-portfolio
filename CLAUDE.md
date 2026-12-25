@@ -80,7 +80,7 @@ crop** (2026-11, her call — a constant box on phones; argued in `HeroCarousel.
 | **`@sanity/client` + `groq`** | Through one `sanityFetch` helper. Deliberately not `next-sanity` (bundles visual-editing/preview/webhook machinery we defer). |
 | **`@portabletext/react`** | Renders `proseText` and the two bodies. Use `InferComponents<T>` for the `components` map. |
 | **Sanity image CDN** | Resizing, format negotiation, LQIP. Deliberately not `next/image`. |
-| **Vercel + ISR** | 5-minute revalidate, set once at the fetch layer. App at `jl-portfolio-seven.vercel.app`; `joanatstake.com` is not yet pointed at it. |
+| **Vercel + ISR** | 5-minute revalidate, set once at the fetch layer. Live at `joanatstake.com` (also `jl-portfolio-seven.vercel.app`); `www.joanatstake.com`, `joanlebow.com` and `www.joanlebow.com` 308 to it. DNS is at Squarespace. |
 
 ## The Studio
 
@@ -182,9 +182,9 @@ Import facts (verified against `@sanity/import`):
 
 ### Content cleanup happens in `development`, then promote
 
-Never clean `production` directly. Stock content still present: **`homePage.featuredPhotos`
-holds six stock real-estate photos** — a launch blocker. **Replace, don't delete** (deleting
-empties the grid). A missing singleton fails per-route (500), not visibly at dataset level.
+Never clean `production` directly. In a singleton's photo list, **replace, don't delete**
+(deleting empties the grid). A missing singleton fails per-route (500), not visibly at dataset
+level.
 
 ### Content migrations — `npx sanity migrations run <id>` (from `studio/`)
 
@@ -367,7 +367,7 @@ fields and inserts new `menuOrder` items beside their default neighbours).
 | `writingPage` | title, intro, featured → ref | Singleton. Posts/articles are queried, not listed. |
 | `aboutPage` | title, introHeading, intro (`proseText`), body | Singleton, "About" in the Studio. |
 | `contactPage` | title, intro | Singleton. Links live on `siteSettings`. |
-| `siteSettings` | title, titleSize, byline, description, showPortrait, shareImage → ref, links, navLabels, menuOrder, galleryOrder → refs | Singleton, two tabs. `shareImage` not rendered yet. |
+| `siteSettings` | title, titleSize, byline, description, showPortrait, shareImage → ref, links, navLabels, menuOrder, galleryOrder → refs | Singleton, two tabs. `shareImage` is every page's `og:image` (root layout), uncropped. |
 | `link` | label, url | Object, for `siteSettings.links`. |
 | `postPhoto` | photo → ref, layout | Object in a body. Never add a field. |
 | `featuredPhoto` | photo → ref, gallery → ref, showPeek | Object, one front-page grid slot. |
@@ -698,8 +698,6 @@ Not "later" — don't build them, don't leave hooks, don't add dependencies anti
 
 Raise these when the relevant work comes up; don't paper over them.
 
-- **Launch blocker:** replace the six stock photos in `homePage.featuredPhotos` with Joan's (in
-  `development`, then promote) before `joanatstake.com` points here.
 - **Studio follow-up for the top nav** (needs a schema change + `npm run deploy`, not done):
   `navLabels.galleries` is stored as "Galleries" in `development`, so the menu reads GALLERIES
   until she (or a content edit) changes it to "Images" — the code fallback already says Images.

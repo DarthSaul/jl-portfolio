@@ -132,7 +132,8 @@ export default defineType({
       // Recommended, not required — and spelled as a custom rule rather than
       // `required().warning()`, because typegen reads `required()` and would type the field as
       // always present. See CLAUDE.md. A hard `required()` here would also stop her publishing
-      // a label change until she had picked a sharing photo, which nothing renders yet.
+      // a label change until she had picked a sharing photo. Rendered as `og:image` by the
+      // root layout's `generateMetadata`.
       validation: (rule) =>
         rule
           .custom((value) => (value ? true : 'Pick a photo for link previews when you can.'))

@@ -6,6 +6,7 @@ import type { NavItem, NavLabels } from '@/content/site'
 import { sanityFetch } from './fetch'
 import type { SITE_SETTINGS_QUERY_RESULT } from '~~/sanity.types'
 
+import type { PhotoProjection } from './queries/photo'
 import { SITE_SETTINGS_QUERY } from './queries/siteSettings'
 
 type SettingsResult = NonNullable<SITE_SETTINGS_QUERY_RESULT>
@@ -19,6 +20,11 @@ export type SiteSettings = {
   navLabels: NavLabels
   /** The top-level menu items, in her order — always every one of them, see `orderNav`. */
   nav: NavItem[]
+  /**
+   * The photo link previews show. No fallback: with none picked (or a failed read) the page
+   * carries no `og:image` and each app shows its own plain card, which is honest.
+   */
+  shareImage: PhotoProjection | null
 }
 
 /**
@@ -69,5 +75,6 @@ export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
     },
     // A missing or empty list is the default order, the same as a failed read.
     nav: orderNav(data?.menuOrder),
+    shareImage: data?.shareImage?.asset ? data.shareImage : null,
   }
 })

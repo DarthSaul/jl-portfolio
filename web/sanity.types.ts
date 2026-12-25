@@ -853,7 +853,7 @@ export type FEATURED_QUERY_RESULT = {
 
 // Source: ../web/src/sanity/queries/siteSettings.ts
 // Variable: SITE_SETTINGS_QUERY
-// Query: *[_type == "siteSettings" && _id == "siteSettings"][0]{    title,    "titleSize": coalesce(titleSize, "medium"),    byline,    description,    showPortrait,    navLabels{ start, galleries, featured, allShots, copy, bio },    "menuOrder": menuOrder[].page  }
+// Query: *[_type == "siteSettings" && _id == "siteSettings"][0]{    title,    "titleSize": coalesce(titleSize, "medium"),    byline,    description,    showPortrait,    navLabels{ start, galleries, featured, allShots, copy, bio },    "menuOrder": menuOrder[].page,    "shareImage": shareImage->{   _id,  alt,  caption,  "asset": image.asset->{    url,    "lqip": metadata.lqip,    "width": metadata.dimensions.width,    "height": metadata.dimensions.height  } }  }
 export type SITE_SETTINGS_QUERY_RESULT = {
   title: string;
   titleSize: "large" | "medium" | "small" | "x-large" | "x-small";
@@ -869,6 +869,17 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     bio: string;
   } | null;
   menuOrder: Array<"bio" | "copy" | "featured" | "galleries" | "start"> | null;
+  shareImage: {
+    _id: string;
+    alt: string;
+    caption: string | null;
+    asset: {
+      url: string;
+      lqip: string | null;
+      width: number | null;
+      height: number | null;
+    };
+  } | null;
 } | null;
 
 // Source: ../web/src/sanity/queries/writing.ts
@@ -1025,7 +1036,7 @@ declare global {
     '{\n  "placed": *[_type == "siteSettings" && _id == "siteSettings"][0]\n    .galleryOrder[defined(@->slug.current)]->{\n      _id,\n      title,\n      "slug": slug.current\n    },\n  "rest": *[\n    _type == "gallery"\n    && defined(slug.current)\n    && !(_id in coalesce(*[_type == "siteSettings" && _id == "siteSettings"][0].galleryOrder[]._ref, []))\n  ] | order(title asc){\n    _id,\n    title,\n    "slug": slug.current\n  }\n}': NAV_QUERY_RESULT;
     '\n  *[_type == "gallery" && slug.current == $slug][0]{ \n    title,\n    description,\n    preset,\n    "photos": select(\n      count(tags[defined(@._ref)]) > 0 => coalesce(leadPhotos[]->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }, [])\n        + (*[_type == "photo" && references(^.tags[]._ref) && !(_id in coalesce(^.leadPhotos[]._ref, []))]\n          | order(_createdAt asc){ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }),\n      photos[]->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }\n    )\n }\n': GALLERY_QUERY_RESULT;
     '\n  *[_type == "featuredPage" && _id == "featuredPage"][0]{ \n    title,\n    description,\n    preset,\n    "photos": select(\n      count(tags[defined(@._ref)]) > 0 => coalesce(leadPhotos[]->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }, [])\n        + (*[_type == "photo" && references(^.tags[]._ref) && !(_id in coalesce(^.leadPhotos[]._ref, []))]\n          | order(_createdAt asc){ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }),\n      photos[]->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }\n    )\n }\n': FEATURED_QUERY_RESULT;
-    '\n  *[_type == "siteSettings" && _id == "siteSettings"][0]{\n    title,\n    "titleSize": coalesce(titleSize, "medium"),\n    byline,\n    description,\n    showPortrait,\n    navLabels{ start, galleries, featured, allShots, copy, bio },\n    "menuOrder": menuOrder[].page\n  }\n': SITE_SETTINGS_QUERY_RESULT;
+    '\n  *[_type == "siteSettings" && _id == "siteSettings"][0]{\n    title,\n    "titleSize": coalesce(titleSize, "medium"),\n    byline,\n    description,\n    showPortrait,\n    navLabels{ start, galleries, featured, allShots, copy, bio },\n    "menuOrder": menuOrder[].page,\n    "shareImage": shareImage->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n }\n  }\n': SITE_SETTINGS_QUERY_RESULT;
     '\n  {\n    "page": *[_type == "writingPage"][0]{\n      title,\n      intro,\n      featured->{ \n  _id,\n  _type,\n  title,\n  publishedAt,\n  summary,\n  coverPhoto->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n },\n  _type == "article" => { url, publication },\n  _type == "post" => { "slug": slug.current }\n }\n    },\n    "items": *[_type in ["post", "article"]] | order(publishedAt desc){\n      \n  _id,\n  _type,\n  title,\n  publishedAt,\n  summary,\n  coverPhoto->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n },\n  _type == "article" => { url, publication },\n  _type == "post" => { "slug": slug.current }\n\n    }\n  }\n': WRITING_QUERY_RESULT;
     '\n  *[_type == "post" && slug.current == $slug][0]{\n    _id,\n    title,\n    publishedAt,\n    summary,\n    body[]{\n      ...,\n      _type == "postPhoto" => { photo->{ \n  _id,\n  alt,\n  caption,\n  "asset": image.asset->{\n    url,\n    "lqip": metadata.lqip,\n    "width": metadata.dimensions.width,\n    "height": metadata.dimensions.height\n  }\n } }\n    }\n  }\n': POST_QUERY_RESULT;
     '\n  *[_type == "post" && defined(slug.current)]{ "slug": slug.current }\n': POST_SLUGS_QUERY_RESULT;

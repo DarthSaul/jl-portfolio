@@ -1,8 +1,10 @@
 import { defineQuery } from 'groq'
 
+import { PHOTO_PROJECTION } from './photo'
+
 /**
- * The site's own words: name, the size of her name, byline, description, menu labels and menu order, and the portrait
- * switch.
+ * The site's own words: name, the size of her name, byline, description, menu labels and menu order, the portrait
+ * switch, and the photo shown in link previews (`shareImage`, a reference resolved like any other).
  *
  * Not a route — chrome, read by the root layout on every page, like `nav.ts`. Read through
  * `getSiteSettings()` in `sanity/siteSettings.ts`, never directly, because that is where the
@@ -21,6 +23,7 @@ export const SITE_SETTINGS_QUERY = defineQuery(`
     description,
     showPortrait,
     navLabels{ start, galleries, featured, allShots, copy, bio },
-    "menuOrder": menuOrder[].page
+    "menuOrder": menuOrder[].page,
+    "shareImage": shareImage->{ ${PHOTO_PROJECTION} }
   }
 `)

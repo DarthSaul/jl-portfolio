@@ -367,7 +367,7 @@ fields and inserts new `menuOrder` items beside their default neighbours).
 | `writingPage` | title, intro, featured → ref | Singleton. Posts/articles are queried, not listed. |
 | `aboutPage` | title, introHeading, intro (`proseText`), body | Singleton, "About" in the Studio. |
 | `contactPage` | title, intro | Singleton. Links live on `siteSettings`. |
-| `siteSettings` | title, titleSize, byline, description, showPortrait, shareImage → ref, links, navLabels, menuOrder, galleryOrder → refs | Singleton, two tabs. `shareImage` not rendered yet. |
+| `siteSettings` | title, titleSize, byline, description, showPortrait, shareImage → ref, links, navLabels, menuOrder, galleryOrder → refs | Singleton, two tabs. `shareImage` is every page's `og:image` (root layout), uncropped. |
 | `link` | label, url | Object, for `siteSettings.links`. |
 | `postPhoto` | photo → ref, layout | Object in a body. Never add a field. |
 | `featuredPhoto` | photo → ref, gallery → ref, showPeek | Object, one front-page grid slot. |

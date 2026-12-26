@@ -142,28 +142,33 @@ export function AllShotsView({
   const filtering = selectedKey !== loaded.key
 
   /**
-   * The selection a response has to still match to be used, and the view to fall back to if its
-   * request fails. Refs, because they are read when a response lands, not when it was asked for.
+   * Which filter request is the current one. Every selection change takes the next number, and a
+   * response is used only if its number is still the latest — so of two requests for the *same*
+   * selection, only the later one lands, and an earlier one cannot arrive afterwards and replace
+   * what "load more" has appended since.
+   *
+   * The cleanup advances it too, so nothing in flight survives a new server render or the view
+   * going away: a request that outlives the view must not touch state, and above all must not
+   * rewrite the address of whatever page came next.
    */
-  const wanted = useRef<string | null>(selectedKey)
+  const generation = useRef(0)
+  useEffect(() => () => {
+    generation.current += 1
+  }, [initialPhotos])
+
+  /** Read when a response lands or history moves, not when the callback was made. */
   const selectedRef = useRef(selected)
   const loadedRef = useRef(loaded)
   useEffect(() => {
-    wanted.current = selectedKey
     selectedRef.current = selected
     loadedRef.current = loaded
   })
 
-  // Once this view is gone, no response is wanted: a request that outlives it must not touch
-  // state, and above all must not rewrite the address of whatever page came next.
-  useEffect(() => () => {
-    wanted.current = null
-  }, [])
-
   /** Show a selection: the chips at once, the photographs when they arrive. */
   const show = useCallback(async (next: string[]) => {
     const key = keyOf(next)
-    wanted.current = key
+    const mine = generation.current += 1
+    const current = () => generation.current === mine
     setSelected(next)
 
     // Already on screen — a selection changed and changed back before anything else arrived.
@@ -178,14 +183,13 @@ export function AllShotsView({
 
     try {
       const page = await fetchPage(next, 0)
-      if (wanted.current === key) setLoaded({ key, tags: next, photos: page.photos, total: page.total })
+      if (current()) setLoaded({ key, tags: next, photos: page.photos, total: page.total })
     }
     catch {
       // Put the chips back to what the grid is showing. The alternative — an empty grid, or chips
       // that disagree with the photographs — says something untrue about what is on screen.
-      if (wanted.current !== key) return
+      if (!current()) return
       const { tags } = loadedRef.current
-      wanted.current = keyOf(tags)
       setSelected(tags)
       writeAddress(tags)
     }

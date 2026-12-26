@@ -58,7 +58,7 @@ import type { PhotoProjection } from '@/sanity/queries/photo'
  * element, for `useNavDrawer`'s stated reason: an effect in a shared hook is registered once per
  * caller.
  */
-export function useShowcase(photos: PhotoProjection[]) {
+export function useShowcase(photos: PhotoProjection[], view?: string) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
@@ -138,9 +138,10 @@ export function useShowcase(photos: PhotoProjection[]) {
 
   /**
    * **The view is saved alongside the position, and that is not belt-and-braces.** The filter row
-   * stays on screen while the showcase is open, and `FilterBar`'s links drop `photo` entirely — so
-   * clicking a tag from inside the showcase closes it *and* changes the list underneath in one
-   * navigation. Restoring a position measured against the old list would drop the visitor into the
+   * stays on screen while the showcase is open, and choosing a tag there drops `photo` — so it
+   * closes the showcase *and* changes the list underneath in one step. `/gallery/all` passes its
+   * selection as `view`, because a mix of tags is held in its state and is not in the address;
+   * a gallery page passes nothing and the address is the view. Restoring a position measured against the old list would drop the visitor into the
    * middle of a different set of photographs; worse, it would land after `/gallery/all`'s own
    * scroll-to-top on a filter change and silently undo it. When the view has moved, the position
    * is not ours to restore and the page's own handling wins.
@@ -150,7 +151,7 @@ export function useShowcase(photos: PhotoProjection[]) {
    * a single image to decode. That is a decision made elsewhere paying off here, and it is worth
    * knowing before anyone considers making the reservation conditional.
    */
-  const currentView = viewKey(searchParams)
+  const currentView = view ?? viewKey(searchParams)
   const savedScroll = useRef(0)
   const savedView = useRef('')
   const previousId = useRef(photoId)

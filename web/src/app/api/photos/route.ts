@@ -36,6 +36,12 @@ import { PAGE_SIZE } from '@/sanity/queries/allShots'
  * is capped at `PAGE_SIZE` and the inputs are floored at zero. (The server holds the whole index
  * either way; the clamp is about what goes over the wire to the caller.)
  *
+ * ## `X-Total-Count`
+ *
+ * How many photographs the selection holds in all. The tag chips change the filter without a
+ * navigation (see `FilterBar`), so the browser needs the new total with the new first page. A
+ * header rather than a new body shape, so a tab still running the previous bundle keeps working.
+ *
  * Errors are swallowed and answered with `[]`, matching what the browser call did: a failed *extra*
  * page must leave the photographs already on screen intact and the Load more button available to
  * try again. Throwing would replace a working page with an error screen over content the visitor is
@@ -57,5 +63,8 @@ export async function GET(request: Request) {
 
   const { data } = await readIndex()
 
-  return Response.json(data ? slice(data, filterTags, offset, end) : [])
+  if (!data) return Response.json([])
+
+  const page = slice(data, filterTags, offset, end)
+  return Response.json(page.photos, { headers: { 'X-Total-Count': String(page.total) } })
 }

@@ -256,7 +256,7 @@ export function PhotoShowcase({
               </figure>
 
               {/*
-                Links, not buttons, for `FilterBar`'s reason: the state is in the URL, so each
+                Links, not buttons, because this state is in the URL, so each
                 control is a real address that can be middle-clicked, bookmarked and followed
                 without JavaScript. The arrow keys in the effect above do the same navigations.
 

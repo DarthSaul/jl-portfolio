@@ -1,9 +1,9 @@
 'use client'
 
-import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { GalleryGrid } from '@/components/presets/GalleryGrid'
+import { readTags } from '@/lib/showcase'
 import type { PhotoProjection } from '@/sanity/queries/photo'
 import type { TagOption } from '@/sanity/queries/allShots'
 
@@ -12,7 +12,43 @@ import { PhotoLink } from './PhotoLink'
 import { PhotoShowcase } from './PhotoShowcase'
 import { useShowcase } from './useShowcase'
 
-const EMPTY: PhotoProjection[] = []
+/** What is on screen: one selection's photographs so far, and how many it holds in all. */
+type Loaded = { key: string, tags: string[], photos: PhotoProjection[], total: number }
+
+/**
+ * One slice of a selection from `/api/photos`, with the selection's total.
+ *
+ * Throws on anything but a well-formed answer. The route answers a failed Sanity read with `[]`
+ * and **no** `X-Total-Count`, so a missing header is a failure here and never "no photographs".
+ */
+async function fetchPage(tags: string[], offset: number): Promise<{ photos: PhotoProjection[], total: number }> {
+  const params = new URLSearchParams()
+  for (const tag of tags) params.append('tag', tag)
+  params.set('offset', String(offset))
+
+  const response = await fetch(`/api/photos?${params.toString()}`)
+  const total = Number.parseInt(response.headers.get('X-Total-Count') ?? '', 10)
+  if (!response.ok || !Number.isFinite(total)) throw new Error(`/api/photos responded ${response.status}`)
+
+  return { photos: (await response.json()) as PhotoProjection[], total }
+}
+
+/**
+ * Put the selection in the address, as far as it goes there: exactly one tag is `?tag=`, anything
+ * else is no `tag` at all. `photo` is dropped, so choosing a tag from inside the showcase closes it.
+ *
+ * `replaceState`, for `useShowcase`'s reason — Next follows it and no request is made — and so a
+ * run of chip clicks is not a run of history entries.
+ */
+function writeAddress(tags: string[]) {
+  const params = new URLSearchParams(window.location.search)
+  params.delete('photo')
+  params.delete('tag')
+  if (tags.length === 1 && tags[0]) params.set('tag', tags[0])
+
+  const query = params.toString()
+  window.history.replaceState(null, '', query ? `${window.location.pathname}?${query}` : window.location.pathname)
+}
 
 /**
  * /gallery/all — every photograph she has uploaded, minus the ones she has hidden.
@@ -34,9 +70,9 @@ const EMPTY: PhotoProjection[] = []
  *   screen reader hears "Showing 48 of 187 photos" instead of nothing. The Load more button below
  *   it is not decoration either: `IntersectionObserver` only fires on scroll, and a keyboard user
  *   tabbing through the grid never triggers it. The button is how they page.
- * - **The URL no longer describes the view, and that one stands.** The *filter* is in the query
- *   string and is shareable; how far you scrolled is not, so a refresh returns you to the first
- *   batch. Recording depth in the URL was considered and dropped: restoring it means fetching every
+ * - **The URL no longer describes the view, and that one stands.** A single tag is in the query
+ *   string and is shareable; a mix of tags and how far you scrolled are not, so a refresh returns
+ *   you to the first batch. Recording depth in the URL was considered and dropped: restoring it means fetching every
  *   photo up to that point in one request, which is the cost this page exists to avoid.
  *
  * ## What keeps ~200 photographs cheap
@@ -63,39 +99,104 @@ export function AllShotsView({
   total: number
   tagsInUse: TagOption[]
   activeTags: string[]
-  /** The active tags as one string, so a filter change is a change of value rather than identity. */
+  /** The server's tags as one string. */
   filterKey: string
   /** A photograph named by `?photo=` that is not in the first page. Resolved on the server. */
   deepLinked: PhotoProjection | null
 }) {
   /**
-   * Everything fetched *after* the first page, keyed by the filter it belongs to.
+   * The filter, and the photographs on screen — two states, because one can be ahead of the other.
    *
-   * The key is what collapses the Nuxt version's two separate mechanisms — a watcher that emptied
-   * the accumulator on a filter change, and an in-flight guard comparing the tag key when a
-   * response landed — into one invariant: **an accumulator whose key does not match the current
-   * filter is not this filter's.**
+   * `selected` is what the chips say and changes on the click. `loaded` is what the grid shows and
+   * changes when that selection's first page arrives; until then the previous photographs stay up
+   * rather than the page emptying and refilling.
    *
-   * A `?tag=` change is a real `<Link>` navigation, so the server re-renders and `filterKey` and
-   * `initialPhotos` both change; `appended` empties without any effect running, so there is no
-   * frame in which the previous filter's photographs sit underneath the new first page.
-   *
-   * A `?photo=` change is a `pushState`, so the server does *not* re-render and this survives
-   * untouched. That is the property the whole showcase design rests on — see `useShowcase`.
-   *
-   * The blunt alternative, keying the whole component on the filter from the server, also works and
-   * is one line. It is wrong for a specific reason: it remounts the `role="status"` region, and a
-   * live region created in the same commit as its first content is not announced by most screen
-   * readers.
+   * The server's render is where both start, and where both return whenever a new one arrives — a
+   * real navigation here, such as the menu's link or Back from another page. `initialPhotos` is a
+   * new array exactly then, so its identity is the signal. A chip click and a `?photo=` change are
+   * `replaceState`/`pushState`, reach no server, and leave both states alone: that is what keeps a
+   * mix of tags selected while a photograph is opened and closed.
    */
-  const [acc, setAcc] = useState<{ key: string, photos: PhotoProjection[] }>({
-    key: filterKey,
-    photos: EMPTY,
-  })
-  const appended = acc.key === filterKey ? acc.photos : EMPTY
+  const [served, setServed] = useState(initialPhotos)
+  const [selected, setSelected] = useState(activeTags)
+  const [loaded, setLoaded] = useState<Loaded>({ key: filterKey, tags: activeTags, photos: initialPhotos, total })
 
-  const photos = useMemo(() => [...initialPhotos, ...appended], [initialPhotos, appended])
-  const hasMore = photos.length < total
+  if (served !== initialPhotos) {
+    setServed(initialPhotos)
+    setSelected(activeTags)
+    setLoaded({ key: filterKey, tags: activeTags, photos: initialPhotos, total })
+  }
+
+  const selectedKey = selected.join(',')
+  const { photos } = loaded
+  const hasMore = photos.length < loaded.total
+  /** True while the chips are ahead of the grid. */
+  const filtering = selectedKey !== loaded.key
+
+  /**
+   * The selection a response has to still match to be used, and the view to fall back to if its
+   * request fails. Refs, because they are read when a response lands, not when it was asked for.
+   */
+  const wanted = useRef(selectedKey)
+  const loadedRef = useRef(loaded)
+  useEffect(() => {
+    wanted.current = selectedKey
+    loadedRef.current = loaded
+  })
+
+  /** Show a selection: the chips at once, the photographs when they arrive. */
+  const show = useCallback(async (next: string[]) => {
+    const key = next.join(',')
+    wanted.current = key
+    setSelected(next)
+
+    // The server already sent this one.
+    if (key === filterKey) {
+      setLoaded({ key, tags: next, photos: initialPhotos, total })
+      return
+    }
+
+    try {
+      const page = await fetchPage(next, 0)
+      if (wanted.current === key) setLoaded({ key, tags: next, photos: page.photos, total: page.total })
+    }
+    catch {
+      // Put the chips back to what the grid is showing. The alternative — an empty grid, or chips
+      // that disagree with the photographs — says something untrue about what is on screen.
+      if (wanted.current !== key) return
+      const { tags } = loadedRef.current
+      wanted.current = tags.join(',')
+      setSelected(tags)
+      writeAddress(tags)
+    }
+  }, [filterKey, initialPhotos, total])
+
+  /** What a chip does: the address first, then the photographs. */
+  const select = useCallback((next: string[]) => {
+    writeAddress(next)
+    void show(next)
+  }, [show])
+
+  /**
+   * On mount, believe the address over the props when they disagree.
+   *
+   * They agree on every server render. They can disagree on Back from another page: Next restores
+   * the render it cached for this history entry, and `writeAddress` may have changed the entry's
+   * address since — so the address says `?tag=life` over an unfiltered page, or the reverse. The
+   * address is what a refresh or a shared link would show, so the page is brought to it. Mount
+   * only: afterwards the address changes through `select`, which already does both halves.
+   */
+  useEffect(() => {
+    const inAddress = readTags(new URLSearchParams(window.location.search).getAll('tag'))
+    if (inAddress.join(',') !== filterKey) void show(inAddress.length === 1 ? inAddress : [])
+  }, [])
+
+  /** Sorted, so the same mix is the same key whatever order it was ticked in. */
+  const toggle = useCallback((slug: string) => {
+    select(selected.includes(slug) ? selected.filter(tag => tag !== slug) : [...selected, slug].sort())
+  }, [select, selected])
+
+  const clear = useCallback(() => select([]), [select])
 
   const [loading, setLoading] = useState(false)
 
@@ -107,21 +208,20 @@ export function AllShotsView({
     setLoading(true)
 
     try {
+      const { key, tags } = loaded
       const offset = photos.length
-      const params = new URLSearchParams()
-      for (const tag of activeTags) params.append('tag', tag)
-      params.set('offset', String(offset))
-
-      const response = await fetch(`/api/photos?${params.toString()}`)
-      const next = (await response.json()) as PhotoProjection[]
+      const next = await fetchPage(tags, offset)
 
       /*
-        The filter is re-checked at commit time rather than compared to a value captured when the
-        request started. A response that outlived its filter finds a state whose own key no longer
-        matches and is dropped — one comparison instead of the Nuxt version's two, and it cannot go
-        stale because the state is the thing being compared.
+        Checked at commit time against the state itself: a response is appended only to the list it
+        was asked for — same selection, same length. One that outlived its filter, or a server
+        render that replaced the list, finds a state that no longer matches and is dropped.
       */
-      setAcc(prev => (prev.key === filterKey ? { key: prev.key, photos: [...prev.photos, ...next] } : prev))
+      setLoaded(prev => (
+        prev.key === key && prev.photos.length === offset
+          ? { ...prev, photos: [...prev.photos, ...next.photos], total: next.total }
+          : prev
+      ))
     }
     catch {
       // Swallowed deliberately, like the nav's. A failed *extra* page leaves the photographs
@@ -131,7 +231,7 @@ export function AllShotsView({
     finally {
       setLoading(false)
     }
-  }, [loading, hasMore, photos.length, activeTags, filterKey])
+  }, [loading, hasMore, photos.length, loaded])
 
   /**
    * The sentinel, watched by a callback ref rather than attached once on mount.
@@ -175,10 +275,9 @@ export function AllShotsView({
    * Scrolling back to the top on a filter change is the point of the filter — landing halfway down
    * a different set of photographs reads as the page having broken.
    *
-   * A `<Link>` navigation scrolls to top on its own, so this covers the case where it does not:
-   * arriving with the same pathname and a changed query. It is skipped on first render, which is
-   * what the ref is for — a deep link that also carries `?photo=` must not be yanked to the top
-   * before `useShowcase` has saved its position.
+   * Keyed on what the grid shows, so it happens as the new photographs arrive. Skipped on first
+   * render, which is what the ref is for — a deep link that also carries `?photo=` must not be
+   * yanked to the top before `useShowcase` has saved its position.
    */
   const firstRender = useRef(true)
   useEffect(() => {
@@ -187,7 +286,7 @@ export function AllShotsView({
       return
     }
     window.scrollTo({ top: 0 })
-  }, [filterKey])
+  }, [loaded.key])
 
   /**
    * The showcase — one photograph, alone, at `?photo=<_id>`.
@@ -206,7 +305,7 @@ export function AllShotsView({
    * The `fetched` map replaces the Nuxt version's single id-plus-comparison. A map cannot show the
    * previous photograph under the new address, which is the bug that comparison existed to prevent.
    */
-  const showcase = useShowcase(photos)
+  const showcase = useShowcase(photos, selectedKey)
 
   const [fetched, setFetched] = useState<Record<string, PhotoProjection | null>>(() =>
     deepLinked ? { [deepLinked._id]: deepLinked } : {},
@@ -282,7 +381,7 @@ export function AllShotsView({
           All Shots
         </h2>
 
-        <FilterBar tags={tagsInUse} active={activeTags} />
+        <FilterBar tags={tagsInUse} active={selected} onToggle={toggle} onClear={clear} />
       </header>
 
       {showcase.isOpen
@@ -330,14 +429,14 @@ export function AllShotsView({
                         nothing to clear, and a "show all shots" link on the unfiltered index would
                         point at the page you are already on.
                       */}
-                      {activeTags.length > 0 && (
-                        <Link
-                          href="/gallery/all"
-                          prefetch={false}
+                      {loaded.tags.length > 0 && (
+                        <button
+                          type="button"
                           className="type-body-sm-strong inline-block uppercase tracking-[0.1em] text-ink underline"
+                          onClick={clear}
                         >
                           Show all shots
-                        </Link>
+                        </button>
                       )}
                     </div>
                   )}
@@ -346,11 +445,13 @@ export function AllShotsView({
                 The running count, announced. `role="status"` is an implicit `aria-live="polite"`,
                 and the element is in the DOM from the first render — a live region added to the
                 page at the moment it first has something to say is not announced by most screen
-                readers. That is also why the accumulator is keyed rather than this subtree.
+                readers.
               */}
               <p role="status" className="type-caption text-muted">
-                {photos.length > 0
-                  && `Showing ${photos.length} of ${total} ${total === 1 ? 'photo' : 'photos'}`}
+                {filtering
+                  ? 'Loading photos…'
+                  : photos.length > 0
+                    && `Showing ${photos.length} of ${loaded.total} ${loaded.total === 1 ? 'photo' : 'photos'}`}
               </p>
 
               {/*

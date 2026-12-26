@@ -194,6 +194,7 @@ export function HeroCarousel({ slides, showMenu }: { slides: Slide[], showMenu: 
                 ? (
                     <Link
                       href={`/gallery/${gallery.slug}`}
+                      prefetch={false}
                       aria-label={`${gallery.title} — see the photos`}
                       className={`group relative block ${fitClass}`}
                       style={fit}

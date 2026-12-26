@@ -157,6 +157,7 @@ export function SiteNavList({
                     <li key={sub.key}>
                       <Link
                         href={sub.to}
+                        prefetch={false}
                         aria-current={isActive(sub.to) ? 'page' : 'false'}
                         className="type-nav inline-block text-ink transition-colors hover:text-accent aria-[current=page]:text-accent"
                         onClick={() => setSubNavOpen(false)}

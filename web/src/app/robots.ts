@@ -14,7 +14,8 @@ import type { MetadataRoute } from 'next'
  * **Everyone is asked to skip the filtered index** (`/gallery/all?…tag=…`, 2026-12). The tag chips
  * are buttons now, so the page no longer links to those addresses, but crawlers already hold
  * thousands of them. Two lines because not every crawler reads `*`: the plain prefix covers
- * `?tag=` first in the query for all of them, the wildcard covers it anywhere for those that do.
+ * `?tag=` first in the query for all of them, the wildcard covers it later in the query for those that do (`&tag=`, so a parameter merely ending
+ * in `tag` is not caught).
  * Neither depends on what a tag looks like — her slugs can hold spaces and capitals. The filtered
  * views also say `noindex`, which a crawler obeying this will no longer fetch to read; the
  * unfiltered page and the showcase are not covered here and keep their own metadata.
@@ -27,7 +28,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       { userAgent: 'Amazonbot', disallow: '/' },
-      { userAgent: '*', allow: '/', disallow: ['/gallery/all?tag=', '/gallery/all?*tag='] },
+      { userAgent: '*', allow: '/', disallow: ['/gallery/all?tag=', '/gallery/all?*&tag='] },
     ],
   }
 }

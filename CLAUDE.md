@@ -504,7 +504,7 @@ each was its own cache key and its own Sanity request, ~30k a day. Three changes
   (distinct reads × windows a month). That's an estimate, not a ceiling: Next.js can evict a Data
   Cache entry before its window ends, and the next read then goes to Sanity again.
 - `app/robots.ts` disallows Amazonbot, the crawler in question. Everyone else is allowed, but
-  asked to skip `/gallery/all?…tag=…` (2026-12, with the chips becoming buttons and the redirect
+  asked to skip `/gallery/all?tag=` and `?…&tag=` (2026-12, with the chips becoming buttons and the redirect
   of multi-tag addresses in `gallery/all/page.tsx`).
 
 ### Errors

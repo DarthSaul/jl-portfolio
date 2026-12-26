@@ -16,6 +16,15 @@ import { useShowcase } from './useShowcase'
 type Loaded = { key: string, tags: string[], photos: PhotoProjection[], total: number }
 
 /**
+ * A selection as one comparable string. JSON rather than a join, so the single slug `a,b` (a
+ * visitor can type any `?tag=`) is not the same key as the two tags `a` and `b`.
+ */
+const keyOf = (tags: string[]) => JSON.stringify(tags)
+
+/** How much of a selection the address can hold: exactly one tag, or nothing. See `writeAddress`. */
+const addressable = (tags: string[]) => (tags.length === 1 ? tags : [])
+
+/**
  * One slice of a selection from `/api/photos`, with the selection's total.
  *
  * Throws on anything but a well-formed answer. The route answers a failed Sanity read with `[]`
@@ -44,7 +53,7 @@ function writeAddress(tags: string[]) {
   const params = new URLSearchParams(window.location.search)
   params.delete('photo')
   params.delete('tag')
-  if (tags.length === 1 && tags[0]) params.set('tag', tags[0])
+  for (const tag of addressable(tags)) params.set('tag', tag)
 
   const query = params.toString()
   window.history.replaceState(null, '', query ? `${window.location.pathname}?${query}` : window.location.pathname)
@@ -89,7 +98,6 @@ export function AllShotsView({
   total,
   tagsInUse,
   activeTags,
-  filterKey,
   deepLinked,
   siteTitle,
 }: {
@@ -99,8 +107,6 @@ export function AllShotsView({
   total: number
   tagsInUse: TagOption[]
   activeTags: string[]
-  /** The server's tags as one string. */
-  filterKey: string
   /** A photograph named by `?photo=` that is not in the first page. Resolved on the server. */
   deepLinked: PhotoProjection | null
 }) {
@@ -119,6 +125,8 @@ export function AllShotsView({
    */
   const [served, setServed] = useState(initialPhotos)
   const [selected, setSelected] = useState(activeTags)
+  /** The server's selection as a key. */
+  const filterKey = keyOf(activeTags)
   const [loaded, setLoaded] = useState<Loaded>({ key: filterKey, tags: activeTags, photos: initialPhotos, total })
 
   if (served !== initialPhotos) {
@@ -127,7 +135,7 @@ export function AllShotsView({
     setLoaded({ key: filterKey, tags: activeTags, photos: initialPhotos, total })
   }
 
-  const selectedKey = selected.join(',')
+  const selectedKey = keyOf(selected)
   const { photos } = loaded
   const hasMore = photos.length < loaded.total
   /** True while the chips are ahead of the grid. */
@@ -137,18 +145,30 @@ export function AllShotsView({
    * The selection a response has to still match to be used, and the view to fall back to if its
    * request fails. Refs, because they are read when a response lands, not when it was asked for.
    */
-  const wanted = useRef(selectedKey)
+  const wanted = useRef<string | null>(selectedKey)
+  const selectedRef = useRef(selected)
   const loadedRef = useRef(loaded)
   useEffect(() => {
     wanted.current = selectedKey
+    selectedRef.current = selected
     loadedRef.current = loaded
   })
 
+  // Once this view is gone, no response is wanted: a request that outlives it must not touch
+  // state, and above all must not rewrite the address of whatever page came next.
+  useEffect(() => () => {
+    wanted.current = null
+  }, [])
+
   /** Show a selection: the chips at once, the photographs when they arrive. */
   const show = useCallback(async (next: string[]) => {
-    const key = next.join(',')
+    const key = keyOf(next)
     wanted.current = key
     setSelected(next)
+
+    // Already on screen — a selection changed and changed back before anything else arrived.
+    // Fetching its first page again would replace the list and drop what "load more" appended.
+    if (loadedRef.current.key === key) return
 
     // The server already sent this one.
     if (key === filterKey) {
@@ -165,7 +185,7 @@ export function AllShotsView({
       // that disagree with the photographs — says something untrue about what is on screen.
       if (wanted.current !== key) return
       const { tags } = loadedRef.current
-      wanted.current = tags.join(',')
+      wanted.current = keyOf(tags)
       setSelected(tags)
       writeAddress(tags)
     }
@@ -178,18 +198,34 @@ export function AllShotsView({
   }, [show])
 
   /**
-   * On mount, believe the address over the props when they disagree.
+   * Believe the address over the state when they disagree, on mount and on Back/Forward.
    *
-   * They agree on every server render. They can disagree on Back from another page: Next restores
-   * the render it cached for this history entry, and `writeAddress` may have changed the entry's
-   * address since — so the address says `?tag=life` over an unfiltered page, or the reverse. The
-   * address is what a refresh or a shared link would show, so the page is brought to it. Mount
-   * only: afterwards the address changes through `select`, which already does both halves.
+   * Every change made here writes the address itself, so they disagree only when history moved:
+   *
+   * - **On mount**, after Back from another page. Next restores the render it cached for this
+   *   entry, and `writeAddress` may have changed the entry's address since — the address says
+   *   `?tag=life` over an unfiltered page, or the reverse.
+   * - **On `popstate` within the page.** Open a photograph, choose a tag from the showcase, press
+   *   Back: the entry underneath still has the address from before the tag.
+   *
+   * The address is what a refresh or a shared link would show, so the page is brought to it. Only
+   * the part an address can hold is compared, which is what leaves a mix of tags alone while a
+   * photograph is opened and closed: the address says "no tag" before and after.
    */
   useEffect(() => {
-    const inAddress = readTags(new URLSearchParams(window.location.search).getAll('tag'))
-    if (inAddress.join(',') !== filterKey) void show(inAddress.length === 1 ? inAddress : [])
-  }, [])
+    const home = window.location.pathname
+
+    const reconcile = () => {
+      // `popstate` also fires on the way out to another page.
+      if (window.location.pathname !== home) return
+      const inAddress = addressable(readTags(new URLSearchParams(window.location.search).getAll('tag')))
+      if (keyOf(inAddress) !== keyOf(addressable(selectedRef.current))) void show(inAddress)
+    }
+
+    reconcile()
+    window.addEventListener('popstate', reconcile)
+    return () => window.removeEventListener('popstate', reconcile)
+  }, [show])
 
   /** Sorted, so the same mix is the same key whatever order it was ticked in. */
   const toggle = useCallback((slug: string) => {

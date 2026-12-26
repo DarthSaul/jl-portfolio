@@ -90,7 +90,6 @@ export default async function AllShotsPage({ searchParams }: PageProps<'/gallery
       total={first.total}
       tagsInUse={first.tagsInUse}
       activeTags={tags}
-      filterKey={tags.join(',')}
       deepLinked={deepLinked}
       siteTitle={siteTitle}
     />

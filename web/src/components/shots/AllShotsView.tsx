@@ -44,14 +44,16 @@ async function fetchPage(tags: string[], offset: number): Promise<{ photos: Phot
 
 /**
  * Put the selection in the address, as far as it goes there: exactly one tag is `?tag=`, anything
- * else is no `tag` at all. `photo` is dropped, so choosing a tag from inside the showcase closes it.
+ * else is no `tag` at all. `photo` is dropped, so choosing a tag from inside the showcase closes
+ * it — unless `keepPhoto`, for the rollback after a failed request, which must not close a
+ * photograph the visitor opened while that request was out.
  *
  * `replaceState`, for `useShowcase`'s reason — Next follows it and no request is made — and so a
  * run of chip clicks is not a run of history entries.
  */
-function writeAddress(tags: string[]) {
+function writeAddress(tags: string[], keepPhoto = false) {
   const params = new URLSearchParams(window.location.search)
-  params.delete('photo')
+  if (!keepPhoto) params.delete('photo')
   params.delete('tag')
   for (const tag of addressable(tags)) params.set('tag', tag)
 
@@ -164,8 +166,13 @@ export function AllShotsView({
     loadedRef.current = loaded
   })
 
-  /** Show a selection: the chips at once, the photographs when they arrive. */
-  const show = useCallback(async (next: string[]) => {
+  /**
+   * Show a selection: the chips at once, the photographs when they arrive.
+   *
+   * Resolves `false` only when its request failed while still the current one. The chips are put
+   * back here; the address is the caller's, because only a caller that wrote it should undo it.
+   */
+  const show = useCallback(async (next: string[]): Promise<boolean> => {
     const key = keyOf(next)
     const mine = generation.current += 1
     const current = () => generation.current === mine
@@ -173,32 +180,37 @@ export function AllShotsView({
 
     // Already on screen — a selection changed and changed back before anything else arrived.
     // Fetching its first page again would replace the list and drop what "load more" appended.
-    if (loadedRef.current.key === key) return
+    if (loadedRef.current.key === key) return true
 
     // The server already sent this one.
     if (key === filterKey) {
       setLoaded({ key, tags: next, photos: initialPhotos, total })
-      return
+      return true
     }
 
     try {
       const page = await fetchPage(next, 0)
       if (current()) setLoaded({ key, tags: next, photos: page.photos, total: page.total })
+      return true
     }
     catch {
       // Put the chips back to what the grid is showing. The alternative — an empty grid, or chips
       // that disagree with the photographs — says something untrue about what is on screen.
-      if (!current()) return
-      const { tags } = loadedRef.current
-      setSelected(tags)
-      writeAddress(tags)
+      if (!current()) return true
+      setSelected(loadedRef.current.tags)
+      return false
     }
   }, [filterKey, initialPhotos, total])
 
-  /** What a chip does: the address first, then the photographs. */
+  /**
+   * What a chip does: the address first, then the photographs. If they do not arrive, the address
+   * goes back with the chips — keeping `photo`, which may have been opened since.
+   */
   const select = useCallback((next: string[]) => {
     writeAddress(next)
-    void show(next)
+    void show(next).then((ok) => {
+      if (!ok) writeAddress(loadedRef.current.tags, true)
+    })
   }, [show])
 
   /**
@@ -215,6 +227,9 @@ export function AllShotsView({
    * The address is what a refresh or a shared link would show, so the page is brought to it. Only
    * the part an address can hold is compared, which is what leaves a mix of tags alone while a
    * photograph is opened and closed: the address says "no tag" before and after.
+   *
+   * If that fetch fails, the chips go back and **the address is left as history had it**: this
+   * did not write it, and overwriting the entry would lose the filter a reload could still recover.
    */
   useEffect(() => {
     const home = window.location.pathname
@@ -248,18 +263,18 @@ export function AllShotsView({
     setLoading(true)
 
     try {
-      const { key, tags } = loaded
-      const offset = photos.length
-      const next = await fetchPage(tags, offset)
+      const base = photos
+      const next = await fetchPage(loaded.tags, base.length)
 
       /*
-        Checked at commit time against the state itself: a response is appended only to the list it
-        was asked for — same selection, same length. One that outlived its filter, or a server
-        render that replaced the list, finds a state that no longer matches and is dropped.
+        Checked at commit time against the state itself: a response is appended only to the very
+        list it was asked for, by identity. A selection reloaded in the meantime is a different
+        array even at the same length, so a page — and a total — read against the older one is
+        dropped, as is one that outlived its filter or a server render.
       */
       setLoaded(prev => (
-        prev.key === key && prev.photos.length === offset
-          ? { ...prev, photos: [...prev.photos, ...next.photos], total: next.total }
+        prev.photos === base
+          ? { ...prev, photos: [...base, ...next.photos], total: next.total }
           : prev
       ))
     }
@@ -271,7 +286,7 @@ export function AllShotsView({
     finally {
       setLoading(false)
     }
-  }, [loading, hasMore, photos.length, loaded])
+  }, [loading, hasMore, photos, loaded.tags])
 
   /**
    * The sentinel, watched by a callback ref rather than attached once on mount.
@@ -345,7 +360,9 @@ export function AllShotsView({
    * The `fetched` map replaces the Nuxt version's single id-plus-comparison. A map cannot show the
    * previous photograph under the new address, which is the bug that comparison existed to prevent.
    */
-  const showcase = useShowcase(photos, selectedKey)
+  // The view is the grid on screen (`loaded.key`), not the chips: a scroll position is measured
+  // against the photographs displayed, and must stop applying when a pending filter replaces them.
+  const showcase = useShowcase(photos, loaded.key)
 
   const [fetched, setFetched] = useState<Record<string, PhotoProjection | null>>(() =>
     deepLinked ? { [deepLinked._id]: deepLinked } : {},

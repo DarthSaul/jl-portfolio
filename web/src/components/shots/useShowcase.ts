@@ -139,8 +139,8 @@ export function useShowcase(photos: PhotoProjection[], view?: string) {
   /**
    * **The view is saved alongside the position, and that is not belt-and-braces.** The filter row
    * stays on screen while the showcase is open, and choosing a tag there drops `photo` — so it
-   * closes the showcase *and* changes the list underneath in one step. `/gallery/all` passes its
-   * selection as `view`, because a mix of tags is held in its state and is not in the address;
+   * closes the showcase *and* changes the list underneath in one step. `/gallery/all` passes the
+   * displayed selection as `view`, because a mix of tags is held in its state and is not in the address;
    * a gallery page passes nothing and the address is the view. Restoring a position measured against the old list would drop the visitor into the
    * middle of a different set of photographs; worse, it would land after `/gallery/all`'s own
    * scroll-to-top on a filter change and silently undo it. When the view has moved, the position

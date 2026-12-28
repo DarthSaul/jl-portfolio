@@ -105,6 +105,7 @@ export function FeaturedPhotos({ photos }: { photos: Home['featuredPhotos'] }) {
                 ? (
                     <Link
                       href={`/gallery/${gallery.slug}`}
+                      prefetch={false}
                       aria-label={`${gallery.title} — see the photos`}
                       className="group relative block overflow-hidden"
                     >

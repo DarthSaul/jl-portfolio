@@ -208,7 +208,7 @@ created must be removed by hand). Run `npx sanity documents validate --dataset <
 | Route | Contents |
 | --- | --- |
 | `/` | Featured photo grid, then three featured pieces of writing. |
-| `/gallery/all` | Every photo except those with `excludeFromIndex`, or whose *every* tag has `tag.excludeFromIndex` (untagged photos always show). Multi-select tag filter, infinite scroll. Static route shadowing `[slug]`; `gallery.ts` refuses slug `all`. |
+| `/gallery/all` | Every photo except those with `excludeFromIndex`, or whose *every* tag has `tag.excludeFromIndex` (untagged photos always show). Multi-select tag filter (buttons — see The showcase), infinite scroll. An address with two or more `?tag=` 307s to the plain index. Static route shadowing `[slug]`; `gallery.ts` refuses slug `all`. |
 | `/gallery/[slug]` | One gallery through its preset. Creating a gallery in the Studio creates the page and lists it in the nav. `/gallery` itself 404s. |
 | `/featured` | `featuredPage` singleton — a gallery with a fixed address, same fields (`galleryFields.ts`), projection and `GalleryView`. |
 | `/copy` | Posts and links out, newest first. One leads (newest, unless `writingPage.featured` is set); the rest are a ledger. |
@@ -239,8 +239,12 @@ page. The front page is the exception: its photos link into galleries.
 - **Tiles are plain `<a href>` with an intercepted left-click, never `<Link>`** (`<Link>`
   prefetches every tile; the click must be a `pushState`). `lib/showcase.ts` `isModifiedEvent`
   lets Cmd/middle-click open a server-rendered tab.
-  - **`FilterBar` is the deliberate opposite:** tag changes are real `<Link>`s that must reach the
-    server. Preserve the distinction.
+  - **`FilterBar`'s chips are `<button>`s, never links** (2026-12): as links they published 2^n
+    crawlable addresses. The selection is `AllShotsView` state; a change fetches its first page
+    and total (`X-Total-Count`) from `/api/photos` and navigates nowhere. Only a selection of
+    exactly one tag is mirrored into `?tag=` (`replaceState`); a mix is not in the address, so it
+    isn't shareable and a refresh loses it. A server render resets the selection; on mount the
+    address wins over the props (Back restores a cached render that may disagree with it).
 - **Never a preset.** Never add it to `LAYOUT_PRESETS` or `PRESETS`.
 - **Sizing is a bound:** `--showcase-h` × the photo's `--ar` as a `max-width` on the wrapper. No
   crop, and don't put `max-h` + `w-auto` on the image (fights `w-full` by CSS order).
@@ -499,7 +503,9 @@ each was its own cache key and its own Sanity request, ~30k a day. Three changes
 - The window went from 60s to 5 minutes. A crawler that reads every page continuously costs roughly
   (distinct reads × windows a month). That's an estimate, not a ceiling: Next.js can evict a Data
   Cache entry before its window ends, and the next read then goes to Sanity again.
-- `app/robots.ts` disallows Amazonbot, the crawler in question. Everyone else is allowed.
+- `app/robots.ts` disallows Amazonbot, the crawler in question. Everyone else is allowed, but
+  asked to skip `/gallery/all?tag=` and `?…&tag=` (2026-12, with the chips becoming buttons and the redirect
+  of multi-tag addresses in `gallery/all/page.tsx`).
 
 ### Errors
 

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import { cache } from 'react'
 
 import { AllShotsView } from '@/components/shots/AllShotsView'
@@ -56,6 +57,19 @@ export default async function AllShotsPage({ searchParams }: PageProps<'/gallery
   const tags = readTags(query.tag)
   const photoId = readPhotoId(query.photo)
 
+  /**
+   * An address naming two or more tags goes to the plain index (2026-12).
+   *
+   * Nothing on the site links to one any more — the chips are buttons and a mix of tags lives only
+   * in the browser — but crawlers hold thousands from when they were links. Counted after
+   * `readTags`, so `?tag=a&tag=a` is still one tag and still renders. `?photo=` is carried over: a
+   * shared photograph should survive losing its filter. Temporary (307), like every other redirect
+   * here.
+   */
+  if (tags.length > 1) {
+    redirect(photoId ? `/gallery/all?photo=${encodeURIComponent(photoId)}` : '/gallery/all')
+  }
+
   const all = await index()
   const first = firstPage(all, tags)
 
@@ -76,7 +90,6 @@ export default async function AllShotsPage({ searchParams }: PageProps<'/gallery
       total={first.total}
       tagsInUse={first.tagsInUse}
       activeTags={tags}
-      filterKey={tags.join(',')}
       deepLinked={deepLinked}
       siteTitle={siteTitle}
     />

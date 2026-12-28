@@ -1,5 +1,3 @@
-import Link from 'next/link'
-
 import type { TagOption } from '@/sanity/queries/allShots'
 
 /**
@@ -27,56 +25,30 @@ import type { TagOption } from '@/sanity/queries/allShots'
  * selection that state has a better name: nothing is selected. What replaces it is CLEAR, which
  * appears only when there is something to clear.
  *
- * ## Links, not buttons — and a real navigation, unlike the photo tiles
+ * ## Buttons, not links (2026-12)
  *
- * Each filter is a `<Link>` and the state lives in the query string. That makes a filtered view
- * shareable and bookmarkable, gives back/forward the behaviour a visitor expects for free, and
- * means the filtered page server-renders.
+ * Each chip was a `<Link>` to the current selection with its tag toggled, so the row published
+ * 2^n addresses for n tags and crawlers walked them (see `INDEX_QUERY`). A `<button>` has no
+ * address, so there is nothing to follow. The selection now lives in `AllShotsView`'s state, and a
+ * change fetches its first page from `/api/photos` instead of navigating.
  *
- * This is the deliberate difference from `PhotoLink`, which intercepts its click to make a
- * `pushState`. A tag change **must** reach the server: it is a different set of photographs, a
- * different first page and a different total. A `?photo=` change must not, because the photographs
- * are already here. Same page, two kinds of query parameter, two mechanisms — and that is the
- * distinction to preserve if either is ever touched.
+ * What that gives up: a mix of tags is no longer in the address, so it cannot be shared and a
+ * refresh loses it. One tag still is — `AllShotsView` mirrors a selection of exactly one into
+ * `?tag=`, and the server still renders that address. Before hydration the chips do nothing.
  *
- * **`prefetch={false}` is not a micro-optimisation.** `/gallery/all` is a dynamic route, so Next
- * prefetching each chip as it enters the viewport would fire a full server render of the page —
- * including its Sanity read — once per chip, before anyone clicks anything.
- *
- * `aria-current="page"` marks each active filter rather than `aria-pressed`, because these are
- * links to locations and not toggles. It also means the active styling and the accessible state
- * come from the same attribute rather than being tracked twice. That reading survives multi-select:
- * each chip still names a location, and several of them can be part of where you currently are.
+ * `aria-pressed` marks the active chips: they are toggles now, not locations. The active styling
+ * reads the same attribute, so the two cannot disagree.
  */
 const BASE
   = 'type-body-sm-strong inline-block border border-ink px-4 py-2 uppercase tracking-[0.1em] '
     + 'transition-colors text-ink hover:bg-ink hover:text-canvas '
-    + 'aria-[current=page]:bg-ink aria-[current=page]:text-canvas'
-
-/**
- * Where a chip goes: the current selection with this tag added or removed.
- *
- * Sorted, so `?tag=a&tag=b` and `?tag=b&tag=a` are one address rather than two that render
- * identically — the same instinct that keeps the unfiltered page free of an empty parameter.
- *
- * The `tag` key is dropped entirely rather than set to empty when nothing is left, so clearing the
- * last chip lands on the canonical `/gallery/all`.
- */
-function toggleHref(active: string[], slug: string): string {
-  const next = active.includes(slug)
-    ? active.filter(value => value !== slug)
-    : [...active, slug].sort()
-
-  if (!next.length) return '/gallery/all'
-
-  const params = new URLSearchParams()
-  for (const tag of next) params.append('tag', tag)
-  return `/gallery/all?${params.toString()}`
-}
+    + 'aria-pressed:bg-ink aria-pressed:text-canvas'
 
 export function FilterBar({
   tags,
   active,
+  onToggle,
+  onClear,
 }: {
   /**
    * Only tags actually carried by visible photographs — see `tagsInUse` in the query, which also
@@ -91,25 +63,28 @@ export function FilterBar({
   /**
    * The slugs currently selected. Empty means unfiltered.
    *
-   * Plain `string[]`, deliberately not narrowed: it comes off the query string, where a visitor
-   * can type anything, and narrowing it would mean asserting a union over input nothing validates.
-   * It is only ever compared.
+   * Plain `string[]`, deliberately not narrowed: it can start from the query string, where a
+   * visitor can type anything, and narrowing it would mean asserting a union over input nothing
+   * validates. It is only ever compared.
    */
   active: string[]
+  /** Add the tag to the selection, or take it out. */
+  onToggle: (slug: string) => void
+  onClear: () => void
 }) {
   return (
-    <nav aria-label="Filter photos">
+    <div role="group" aria-label="Filter photos">
       <ul className="flex flex-wrap gap-2">
         {tags.map(tag => (
           <li key={tag.slug}>
-            <Link
-              href={toggleHref(active, tag.slug)}
-              prefetch={false}
-              aria-current={active.includes(tag.slug) ? 'page' : 'false'}
+            <button
+              type="button"
+              aria-pressed={active.includes(tag.slug)}
               className={BASE}
+              onClick={() => onToggle(tag.slug)}
             >
               {tag.title}
-            </Link>
+            </button>
           </li>
         ))}
 
@@ -120,16 +95,16 @@ export function FilterBar({
         */}
         {active.length > 0 && (
           <li>
-            <Link
-              href="/gallery/all"
-              prefetch={false}
+            <button
+              type="button"
               className="type-body-sm-strong inline-block px-2 py-2 uppercase tracking-[0.1em] text-muted underline transition-colors hover:text-ink"
+              onClick={onClear}
             >
               Clear
-            </Link>
+            </button>
           </li>
         )}
       </ul>
-    </nav>
+    </div>
   )
 }

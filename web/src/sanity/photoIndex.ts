@@ -56,9 +56,13 @@ export function firstPage(index: Index, filterTags: string[]) {
   }
 }
 
-/** One further slice for "load more". The caller clamps `end - offset` to `PAGE_SIZE`. */
-export function slice(index: Index, filterTags: string[], offset: number, end: number): PhotoProjection[] {
-  return filtered(index, filterTags).slice(offset, end).map(toProjection)
+/**
+ * One slice, and the size of the whole selection — "load more", and the first page of a filter
+ * chosen in the browser. The caller clamps `end - offset` to `PAGE_SIZE`.
+ */
+export function slice(index: Index, filterTags: string[], offset: number, end: number) {
+  const photos = filtered(index, filterTags)
+  return { photos: photos.slice(offset, end).map(toProjection), total: photos.length }
 }
 
 /**

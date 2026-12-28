@@ -27,6 +27,7 @@ export default function NotFound() {
           <li key={link.href}>
             <Link
               href={link.href}
+              prefetch={link.href.startsWith('/gallery/') ? false : undefined}
               className="type-body-sm-strong uppercase tracking-[0.1em] text-ink underline underline-offset-4"
             >
               {link.label}
